@@ -86,6 +86,15 @@ The no-package spike found that when the app's window is hidden (lifecycle `hidd
 - P9.4 A designed README: what it is, why (the numbers, with caveats), install, use, limits, safety, license. Its images (banner, benchmark chart) read in GitHub's light and dark themes. The design study lives in `design/` and is not part of the public release.
 - P9.5 The public repository starts from one clean commit; the private history stays private. Making anything public waits for the owner's explicit go.
 
+## P10 pub.dev (owner approved 2026-12-04, "ممكن تجهز الباكج على pub.dev")
+
+Both names were free on 2026-12-04 (`semantics_agent`, `semantics_agent_mcp`: pub.dev API 404).
+
+- P10.1 Both packages are publishable: no `publish_to: none`; description (60–180 characters), `homepage`/`repository`/`issue_tracker`, `topics`; dependency constraints pub accepts; a package README, CHANGELOG and LICENSE in each; an `example/` that pub shows for the Flutter package.
+- P10.2 `semantics_agent_mcp` installs as a command with `dart pub global activate semantics_agent_mcp` (an `executables` entry). The root README gives that as the manual install; the Claude Code plugin keeps running from its clone.
+- P10.3 `dart pub publish --dry-run` (and `flutter pub publish --dry-run` for the Flutter package) report no warnings, and the tests still pass. pana is run if available and its score reported.
+- P10.4 Publishing itself is the owner's step: it needs their Google sign-in and cannot be undone. The order is `semantics_agent` first, then `semantics_agent_mcp`.
+
 ## Not in this increment
 
-Optional hand declarations (confirm marks, agent-source tagging, typed values, closed options), a pub.dev publication and a name check, rerunning the benchmark on the published package.
+Optional hand declarations (confirm marks, agent-source tagging, typed values, closed options), rerunning the benchmark on the published package.

@@ -4,6 +4,7 @@
 import { spawnSync } from "node:child_process"
 import { appendFileSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { withServer } from "./mcp.mjs"
 import { connect, mainIsolate } from "./vm.mjs"
 
 const here = import.meta.dirname
@@ -13,6 +14,13 @@ const cur = JSON.parse(readFileSync(path.join(here, "current.json"), "utf8"))
 async function run() {
   if (tool === "done") return "ok"
   if (arm !== cur.arm) return `The ${arm} app isn't running.`
+  if (arm === "package") {
+    // The published MCP server; each call connects first (the server's state dies with the process).
+    return withServer(async ({ call }) => {
+      const hello = await call("connect", { uri: cur.uri })
+      return tool === "connect" ? hello : call(tool, JSON.parse(args[0] ?? "{}"))
+    })
+  }
   if (arm === "bridge" || arm === "semantics") {
     const vm = await connect(cur.uri)
     try {

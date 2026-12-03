@@ -4,7 +4,7 @@ import path from "node:path"
 
 const root = path.join(import.meta.dirname, "runs")
 const rows = []
-for (const arm of ["marionette", "tapir", "bridge", "semantics"]) {
+for (const arm of ["marionette", "tapir", "bridge", "semantics", "package"]) {
   const d = path.join(root, arm)
   if (!existsSync(d)) continue
   for (const n of readdirSync(d).sort()) {

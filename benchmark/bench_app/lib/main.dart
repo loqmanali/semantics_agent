@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:marionette_flutter/marionette_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:semantics_agent/semantics_agent.dart';
 import 'package:tapir/tapir.dart';
 
 import 'bridge/extension.dart';
@@ -39,6 +40,9 @@ void main() {
           },
         ),
       );
+    case 'package': // spec: P12.1 the published semantics_agent, one install line
+      WidgetsFlutterBinding.ensureInitialized();
+      SemanticsAgent.install();
     case 'semantics': // spec: B3.5
       WidgetsFlutterBinding.ensureInitialized();
       registerSemanticsBridge(

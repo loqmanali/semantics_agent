@@ -264,6 +264,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  semantics_agent:
+    dependency: "direct main"
+    description:
+      name: semantics_agent
+      sha256: f40f7752beff46e407d45b0bc4268a600b29d223381679155e4987cfbf227d29
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.4"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -391,4 +399,4 @@ packages:
     version: "2.2.4"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

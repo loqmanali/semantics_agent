@@ -1,6 +1,6 @@
 # Benchmark: how an agent drives a Flutter app
 
-Four ways of letting a Claude Code agent operate the same Flutter screen, measured on the same task. Results and caveats: [RESULTS.md](RESULTS.md).
+Five ways of letting a Claude Code agent operate the same Flutter screen, measured on the same task. Results and caveats: [RESULTS.md](RESULTS.md).
 
 ## What is measured
 
@@ -10,16 +10,17 @@ One settings screen of a macOS debug app, one task:
 
 Per run: tool calls, characters the tool returned, seconds, tokens, cost, and whether the saved settings are correct (checked from the app's own save log by `bench_app/tool/check_log.dart`). Model: Claude Sonnet through the `claude` CLI, one command tool (`node bench/tool.mjs <arm> <tool> ...`), empty working folder, same system prompt and task text for every arm.
 
-## The four arms
+## The five arms
 
 | Arm | What it is | Where it comes from |
 |---|---|---|
 | `marionette` | Widget tree, taps, screenshots | [`marionette_flutter`](https://pub.dev/packages/marionette_flutter) 0.7.0 and its CLI, third party |
 | `tapir` | Semantics tree, one tap per call | [`tapir`](https://pub.dev/packages/tapir) 1.1.0, third party |
 | `bridge` | Upper bound, not a tool: hand-written declarations of the screen's state and actions, batched `act` | `bench_app/lib/bridge/`, written for this screen |
-| `semantics` | Generic layer derived from the semantics tree, batched `act`, no declarations | `bench_app/lib/semantics_bridge/` |
+| `semantics` | The prototype the package was ported from: generic layer derived from the semantics tree, batched `act`, no declarations | `bench_app/lib/semantics_bridge/` |
+| `package` | The published [`semantics_agent`](https://pub.dev/packages/semantics_agent) 0.1.4 (`SemanticsAgent.install()`) driven through the published [`semantics_agent_mcp`](https://pub.dev/packages/semantics_agent_mcp) 0.1.4 | pub.dev; `bench/mcp.mjs` |
 
-The `semantics` arm is the **prototype this package was ported from**, not the published `semantics_agent`. The package differs from it (every render view is read, redaction of obscured fields, selected state on buttons, `allow` per step, fixes from real-app trials; see the CHANGELOG), so these numbers describe the prototype. They are medians of 3 runs per arm, on one screen, with one model.
+The `semantics` arm is the **prototype this package was ported from**, measured on 2026-12-01. The `package` arm (2026-12-04) is the published package itself: the app calls `SemanticsAgent.install()`, and `tool.mjs` starts the published `semantics_agent_mcp` server (`dart pub global activate semantics_agent_mcp 0.1.4`) over MCP stdio, connects it to the app's address and calls the tool the model asked for. The model sees that server's own `tools/list` and reads the package's own text. Results are medians of 3 runs per arm, on one screen, with one model; `package` and `tapir` were run the same day.
 
 ## Third-party tools
 
@@ -30,7 +31,7 @@ Nothing from marionette or tapir is vendored. Both are fetched from pub.dev at p
 
 ## Rerun it
 
-Prerequisites: macOS, Flutter on `PATH`, Node 22 or newer (global `WebSocket`, `import.meta.dirname`), the `claude` CLI logged in. Set `CLAUDE_BIN` if it is not on `PATH` as `claude`.
+Prerequisites: macOS, Flutter on `PATH`, `dart pub global activate semantics_agent_mcp 0.1.4` (for the `package` arm), Node 22 or newer (global `WebSocket`, `import.meta.dirname`), the `claude` CLI logged in. Set `CLAUDE_BIN` if it is not on `PATH` as `claude`.
 
 ```sh
 # 1. The test app's checks
@@ -40,16 +41,16 @@ cd benchmark/bench_app && flutter pub get && flutter analyze && flutter test
 cd ../bench/marionette_cli_pkg && dart pub get && dart compile exe bin/marionette.dart -o ../marionette-cli
 
 # 3. One debug build per arm, into bench/apps/<arm>/
-cd .. && for a in marionette tapir bridge semantics; do ./build.sh $a; done
+cd .. && for a in marionette tapir bridge semantics package; do ./build.sh $a; done
 
 # 4. A run: node run.mjs <arm> <n>. Each one calls `claude` and costs money.
-MAX_CLAUDE_RUNS=15 node run.mjs semantics 1
+MAX_CLAUDE_RUNS=15 node run.mjs package 1
 
 # 5. The table, from bench/runs/<arm>/<n>/result.json
 node results.mjs
 ```
 
-`MAX_CLAUDE_RUNS` (default 3) caps how many `claude` invocations the harness makes in total, counted in `bench/runs/claude-runs.txt`. The study's 15 runs (three per arm in the table, plus pilots) cost about $1.93 in total. Raw logs, prompts and prebuilt apps are not in the repository; reruns write them under `bench/runs/` and `bench/apps/`, which are git-ignored.
+`MAX_CLAUDE_RUNS` (default 3) caps how many `claude` invocations the harness makes in total, counted in `bench/runs/claude-runs.txt`. The first study's 15 runs (three per arm, plus pilots) cost about $1.93 in total; the six 2026-12-04 runs (package and tapir, three each) cost $0.61. Raw logs, prompts and prebuilt apps are not in the repository; reruns write them under `bench/runs/` and `bench/apps/`, which are git-ignored.
 
 `bench/hand.mjs <arm>` starts one arm's app for trying `tool.mjs` by hand. `bench/make-semantics-tools.mjs` shows how `semantics-tools.json` was derived from `bridge-tools.json`.
 

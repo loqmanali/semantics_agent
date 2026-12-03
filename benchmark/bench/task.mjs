@@ -64,8 +64,17 @@ ${tools.map((t) => `- ${t.name}: ${t.description} Input: ${JSON.stringify(t.inpu
 Example: node ${toolPath} ${arm} query '{"text":"Jane"}'`
 }
 
+// spec: P12.1 the published semantics_agent_mcp's own tool list (tools/list), unedited.
+function packageTools(tools) {
+  return `Tools (the published semantics_agent_mcp server's tools; the connection is made for you on every call). Each takes its input as one JSON argument:
+${tools.map((t) => `- ${t.name}: ${t.description} Input: ${JSON.stringify(t.inputSchema)}`).join("\n")}
+- done: finish.
+
+Example: node ${toolPath} package query '{"text":"Jane"}'`
+}
+
 export function prompt(arm, bridgeToolList) {
-  const tools = { marionette: marionetteTools, tapir: tapirTools, bridge: () => bridgeTools(bridgeToolList), semantics: () => bridgeTools(bridgeToolList, "semantics") }[arm]()
+  const tools = { marionette: marionetteTools, tapir: tapirTools, bridge: () => bridgeTools(bridgeToolList), semantics: () => bridgeTools(bridgeToolList, "semantics"), package: () => packageTools(bridgeToolList) }[arm]()
   const shot = arm === "marionette" ? " (the one exception: the Read tool on a screenshot you saved)" : ""
   return `You are an agent operating a desktop app that is already open: a Flutter app on this computer. Your job is a normal user task in that app.
 

@@ -37,6 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   marionette_flutter: 0.7.0
   tapir: 1.1.0
+  semantics_agent: ^0.1.4
 
 dev_dependencies:
   flutter_test:

@@ -33,6 +33,4 @@ pubspec_overrides.yaml
 **/macos/Flutter/ephemeral/
 **/macos/Pods/
 **/macos/.symlinks/
-**/macos/Flutter/Flutter-Debug.xcconfig
-**/macos/Flutter/Flutter-Release.xcconfig
 **/macos/Flutter/GeneratedPluginRegistrant.*

@@ -2,28 +2,28 @@
 
 **Let an AI agent drive a running Flutter app through its accessibility tree.** One line in the app, no other change.
 
-<p><img src=".github/readme/badge-license.svg" alt="license: MIT" height="20"> <img src=".github/readme/badge-mode.svg" alt="runs in: debug and profile builds" height="20"> <img src=".github/readme/badge-mcp.svg" alt="MCP: stdio server" height="20"></p>
+<p><img src=".github/readme/badge-license.svg" alt="license: MIT" height="20"> <img src=".github/readme/badge-mode.svg" alt="runs in: debug and profile builds" height="20"> <img src=".github/readme/badge-mcp.svg" alt="MCP: stdio server" height="20"> [![CI](https://github.com/loqmanali/semantics_agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/loqmanali/semantics_agent/actions/workflows/ci.yml)</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/ledger-dark.svg">
-    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k, tapir 525.3k, semantics_agent 115.1k, and last, an upper bound that is not a tool (hand-written code per screen) 73.0k. semantics_agent used 4.6 times fewer tokens and cost 2.7 times less than tapir, in 8 calls against 36." width="560">
+    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k (2026-12-01), tapir 477.5k, semantics_agent 119.8k (published package 0.1.4, same day as tapir), and last, an upper bound that is not a tool (hand-written code per screen) 73.0k (2026-12-01). semantics_agent used 4.0 times fewer tokens and cost 2.7 times less than tapir, in 11 calls against 32." width="560">
   </picture>
 </p>
 
-Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent row was measured with the generic prototype this package was ported from, not the published package. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
+Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent and tapir rows were measured on 2026-12-04 with the published packages (`semantics_agent` and `semantics_agent_mcp` 0.1.4); the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
 
 <details>
 <summary>The full table</summary>
 
 | Driver | Calls | Text read | Seconds | Tokens | Cost | Correct |
 |---|---|---|---|---|---|---|
-| marionette 0.7.0 (widget tree, taps, screenshots) | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
-| tapir 1.1.0 (semantics tree, taps) | 36 | 14.2k | 100 | 525.3k | $0.140 | 3/3 |
-| semantics_agent approach (generic, no declarations) | 8 | 4.3k | 38 | 115.1k | $0.052 | 3/3 |
-| *upper bound: our study prototype, declarations hand-written per screen* | *4* | *1.5k* | *20* | *73.0k* | *$0.034* | *3/3* |
+| marionette 0.7.0 (widget tree, taps, screenshots), 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
+| tapir 1.1.0 (semantics tree, taps), 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
+| **semantics_agent 0.1.4, published package (no declarations), 2026-12-04** | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
+| *upper bound: our study prototype, declarations hand-written per screen, 2026-12-01* | *4* | *1.5k* | *20* | *73.0k* | *$0.034* | *3/3* |
 
-The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 8 calls against 4. semantics_agent needs no declarations, and the declaring prototype was never shipped.
+The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 11 calls against 4. semantics_agent needs no declarations, and the declaring prototype was never shipped.
 
 Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
 

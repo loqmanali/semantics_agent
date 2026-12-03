@@ -1,16 +1,17 @@
-// One benchmark run: node run.mjs <marionette|tapir|bridge|semantics> <n>
+// One benchmark run: node run.mjs <marionette|tapir|bridge|semantics|package> <n>
 // spec: B3.4 (same model/task/system prompt, one command tool, empty folder),
 // B4 (calls, chars, wall time, tokens, cost, correct). Raw logs: runs/<arm>/<n>/.
 import { spawn, spawnSync } from "node:child_process"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs"
 import path from "node:path"
 import { launch, saveLog } from "./app.mjs"
+import { withServer } from "./mcp.mjs"
 import { prompt, system, toolPath } from "./task.mjs"
 
 const here = import.meta.dirname
 const [arm, n] = process.argv.slice(2)
-if (!["marionette", "tapir", "bridge", "semantics"].includes(arm) || !n) {
-  console.error("usage: node run.mjs <marionette|tapir|bridge|semantics> <n>")
+if (!["marionette", "tapir", "bridge", "semantics", "package"].includes(arm) || !n) {
+  console.error("usage: node run.mjs <marionette|tapir|bridge|semantics|package> <n>")
   process.exit(1)
 }
 // Pilot limit: never more than MAX_CLAUDE_RUNS invocations in total.
@@ -31,7 +32,10 @@ const stop = () => (stopped ??= app.stop())
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, async () => { await stop(); process.exit(1) })
 
 try {
-  const bridgeTools = JSON.parse(readFileSync(path.join(here, arm === "semantics" ? "semantics-tools.json" : "bridge-tools.json"), "utf8"))
+  const bridgeTools =
+    arm === "package"
+      ? await withServer(({ list }) => list())
+      : JSON.parse(readFileSync(path.join(here, arm === "semantics" ? "semantics-tools.json" : "bridge-tools.json"), "utf8"))
   const text = prompt(arm, bridgeTools)
   writeFileSync(path.join(runDir, "prompt.txt"), text)
   const env = { ...process.env }

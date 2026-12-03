@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Benchmark on the published package (spec P12).
+
+- New `package` arm in `benchmark/`: the published `semantics_agent` 0.1.4 and `semantics_agent_mcp` 0.1.4, same task and prompt. Median of 3 on 2026-12-04, same day as a tapir rerun: 119.8k tokens against 477.5k (4.0x fewer), $0.049 against $0.130 (2.7x cheaper), 11 calls against 32, all correct. The 2026-12-01 prototype numbers stay in `benchmark/RESULTS.md`, marked with their date. No package code change.
+
 pub.dev ready (spec P10).
 
 - Both packages are publishable: pubspec metadata, package READMEs, `example/` for `semantics_agent`, and an `executables` entry so `dart pub global activate semantics_agent_mcp` installs the `semantics_agent_mcp` command. No code change; versions stay at 0.1.4.

@@ -1,25 +1,30 @@
 # Benchmark results
 
-Last updated: 2026-12-01. Method and rerun instructions: [README.md](README.md). Raw logs are not published; a rerun writes them to `bench/runs/<arm>/<n>/` and `node bench/results.mjs` prints the table.
+Last updated: 2026-12-04. Method and rerun instructions: [README.md](README.md). Raw logs are not published; a rerun writes them to `bench/runs/<arm>/<n>/` and `node bench/results.mjs` prints the table.
 
-Sonnet through Claude Code, same task and system prompt, one command tool, macOS debug build. Runs 2-4 per arm on the fixed build; run 1 was a pilot on a build with a dropdown bug and is excluded.
+Model: `claude-sonnet-5-5` (the 2026-12-04 runs; read from the run logs) through Claude Code, same task and system prompt, one command tool, macOS debug build. Runs 2-4 per arm on the fixed build; run 1 was a pilot on a build with a dropdown bug and is excluded.
 
-| Arm | Calls (incl. done) | Text read | Seconds | Tokens | Cost | Correct |
-|---|---|---|---|---|---|---|
-| marionette 0.7.0 (widget tree, taps, screenshots) | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
-| tapir 1.1.0 (semantics tree, taps) | 36 | 14.2k | 100 | 525.3k | $0.140 | 3/3 |
-| bridge prototype (upper bound, not a tool: declarations hand-written per screen, batched `act`) | 4 | 1.5k | 20 | 73.0k | $0.034 | 3/3 |
-| semantics bridge (B3.5: generic, derived from the semantics tree, batched `act`, no declarations) | 8 | 4.3k | 38 | 115.1k | $0.052 | 3/3 |
+| Arm | Date | Calls (incl. done) | Text read | Seconds | Tokens | Cost | Correct |
+|---|---|---|---|---|---|---|---|
+| **package: published `semantics_agent` 0.1.4 + `semantics_agent_mcp` 0.1.4** | 2026-12-04 | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
+| tapir 1.1.0 (semantics tree, taps), rerun | 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
+| marionette 0.7.0 (widget tree, taps, screenshots) | 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
+| tapir 1.1.0 (semantics tree, taps) | 2026-12-01 | 36 | 14.2k | 100 | 525.3k | $0.140 | 3/3 |
+| bridge prototype (upper bound, not a tool: declarations hand-written per screen, batched `act`) | 2026-12-01 | 4 | 1.5k | 20 | 73.0k | $0.034 | 3/3 |
+| semantics bridge (B3.5: the prototype the package was ported from, no declarations, batched `act`) | 2026-12-01 | 8 | 4.3k | 38 | 115.1k | $0.052 | 3/3 |
 
-Medians of 3. Total spent on all 15 runs: about $1.93.
+Medians of 3. The 2026-12-01 study: 15 runs, about $1.93. The 2026-12-04 runs (package x3, tapir x3, no pilot): $0.606 (package $0.196, tapir $0.410).
+
+2026-12-04 runs, one by one (calls, text read, seconds, tokens, cost): package 13 / 5.5k / 43 / 161.1k / $0.098; 11 / 6.2k / 41 / 115.6k / $0.049; 9 / 4.7k / 35 / 119.8k / $0.049. tapir 32 / 14.0k / 107 / 480.5k / $0.164; 32 / 11.8k / 81 / 477.5k / $0.130; 28 / 12.6k / 67 / 397.8k / $0.116. All six saved correctly.
 
 ## Reading
 
-A generic layer with zero app changes gets most of the gain: about 4.6x fewer tokens and 2.7x cheaper than the best existing tool (tapir), all runs correct. Hand declarations add a further 1.6x on tokens. What the generic layer cannot do: show options of a closed dropdown or menu, reach unbuilt tabs or rows without acting, mark a step as needing a person, or tag changes as agent-made (the app's callbacks cannot tell an agent from a user). Suggested package shape: semantics by default, optional declarations where those matter.
+The published package, with zero app changes beyond one install line, used 4.0x fewer tokens (119.8k against 477.5k) and cost 2.7x less ($0.049 against $0.130) than the best existing tool (tapir) on the same day, with 11 calls against 32 and all runs correct. The prototype's ratios on 2026-12-01 were 4.6x on tokens and 2.7x on cost, so the cost ratio held and the token ratio is lower (tapir used fewer tokens on 2026-12-04 than on 2026-12-01, 477.5k against 525.3k). The package is slightly worse than its prototype in absolute terms: median 11 calls against 8, 119.8k tokens against 115.1k, $0.049 against $0.052 (different days, n=3; package run 1 alone took 13 calls and $0.098 after a wrong menu label). Hand declarations (the upper bound) would add a further 1.6x on tokens, measured 2026-12-01 only. What the generic layer cannot do: show options of a closed dropdown or menu, reach unbuilt tabs or rows without acting, mark a step as needing a person, or tag changes as agent-made (the app's callbacks cannot tell an agent from a user). Suggested package shape: semantics by default, optional declarations where those matter.
 
 ## Caveats
 
 - n=3 per arm, one screen, one model.
+- The package arm drives the published `semantics_agent_mcp` 0.1.4 server over MCP stdio (`bench/mcp.mjs`), one short-lived server per command, connecting to the app by its address first. The tool list the model reads is the server's own `tools/list`, and the text it reads is the package's own. The 2026-12-04 runs were made on a different day from the older rows; only package and tapir are same-day.
 - The bridge's declarations were written by hand over this screen's model. A real app would pay that cost per screen unless the package derives declarations from standard widgets. This is the open design question.
 - Marionette run 2 failed with no save: the app stopped responding to its taps after the name was entered. Cause not investigated; counted as a failure.
 - Tapir agents could not read switch on/off state from its snapshot in any run; they trusted `set_checkbox`. Flutter does expose it (`SwitchListTile` semantics carry `isToggled`, probe 2026-12-01); tapir 1.1.0's snapshot drops it (`ext_snapshot.dart` `_roleFor` never tests `isToggled`, so a switch prints as `button`). Our harness passes tapir's output unchanged.

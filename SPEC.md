@@ -95,6 +95,19 @@ Both names were free on 2026-12-04 (`semantics_agent`, `semantics_agent_mcp`: pu
 - P10.3 `dart pub publish --dry-run` (and `flutter pub publish --dry-run` for the Flutter package) report no warnings, and the tests still pass. pana is run if available and its score reported.
 - P10.4 Publishing itself is the owner's step: it needs their Google sign-in and cannot be undone. The order is `semantics_agent` first, then `semantics_agent_mcp`.
 
+## P11 Continuous integration (owner approved 2026-12-04, "ابدأ بإعادة القياس والفحص الآلي")
+
+- P11.1 A GitHub Actions workflow runs on every push to main and every pull request: analyze and test both packages (`flutter analyze`, `flutter test` for `semantics_agent`; `dart analyze`, `dart test -x slow` for `semantics_agent_mcp`), the benchmark app's analyze and tests, and `pub publish --dry-run` for both packages.
+- P11.2 Flutter is pinned to the version the packages require; the slow macOS e2e is not in CI (it launches an app), and the workflow says so.
+- P11.3 The first run on GitHub is green, and the README shows its status badge.
+
+## P12 Benchmark on the published package (owner approved 2026-12-04, same message; about $2 of model use)
+
+- P12.1 A fifth arm, `package`, drives the benchmark screen with the published `semantics_agent` 0.1.4 (one install line in the app) and the published `semantics_agent_mcp` tools, through the same one-command-tool harness, task and prompt as the other arms.
+- P12.2 It runs 3 times, and `tapir` (the best existing tool) is rerun 3 times on the same day, so the headline comparison is same-day. The other arms' old numbers stay in the table, marked with their date.
+- P12.3 RESULTS.md, the benchmark README, the root README (table, card SVGs, caption) and the CHANGELOG show the new numbers, whatever they are, with n, date and model. The caveat "measured on its prototype" goes away only for numbers that really came from the package.
+- P12.4 Raw logs stay out of the repository, as before.
+
 ## Not in this increment
 
-Optional hand declarations (confirm marks, agent-source tagging, typed values, closed options), rerunning the benchmark on the published package.
+Optional hand declarations (confirm marks, agent-source tagging, typed values, closed options).

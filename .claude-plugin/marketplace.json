@@ -1,0 +1,12 @@
+{
+  "name": "loqman-flutter",
+  "owner": { "name": "loqmanali" },
+  "metadata": { "description": "Flutter tools for Claude Code by loqmanali." },
+  "plugins": [
+    {
+      "name": "semantics-agent",
+      "source": "./",
+      "description": "Drive a running Flutter app from its semantics tree."
+    }
+  ]
+}

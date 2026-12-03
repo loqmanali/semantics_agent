@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.1.4
+
+No frame stall in a hidden window (spec P8).
+
+- The wait for a frame asks for a forced frame when the framework has frames disabled (lifecycle `hidden`, as when the app is launched from a background shell), so a snapshot no longer takes about 3 s and a one-step act about 9 s. A visible app behaves as before.
+- Both packages at 0.1.4.
+
+## 0.1.3
+
+Auto-connect (spec P7).
+
+- `connect` takes `uri` as optional. Without it, the server asks the Dart tooling daemons (`dart tooling-daemon --list --machine`) for running apps and keeps those that called `SemanticsAgent.install()`. One app: it connects and names it. Several: it connects to none and lists them. None: a clear error. With `uri` it works as before.
+- No new dependency: the daemon is asked over a plain websocket.
+- Tool description, server instructions, skill and README updated. Both packages at 0.1.3.
+
+## 0.1.2
+
+Claude Code plugin and marketplace (spec P6).
+
+- Root `.claude-plugin/plugin.json` and `marketplace.json` (marketplace `loqman-flutter`, plugin `semantics-agent`); the MCP server is declared inline in `plugin.json`.
+- `scripts/semantics-agent-mcp.sh` starts the server from source: finds Dart, runs `dart pub get` only when needed, keeps stdout for MCP only.
+- Skill `skills/semantics-agent/SKILL.md`.
+- Tool text says refs last only within one app run. README install section. Both packages at 0.1.2.
+
+## 0.1.0
+
+First version, ported from the study's prototype (kept in `benchmark/`).
+
+- `semantics_agent`: `SemanticsAgent.install({allow})`; extensions `ext.semantics_agent.snapshot` and `ext.semantics_agent.invoke`; no-op in release builds. Snapshot, query and batched act (3 s frame give-up, stop at first failure, diff and values). `allow` per step. Every render view is read (the prototype read the first only); with several views each component carries `view`.
+- `semantics_agent_mcp`: MCP over stdio with `connect`, `snapshot`, `query`, `act`, `disconnect` (`dart_mcp` 0.5.2, `vm_service` 15.4.0, both pinned). Tool descriptions and schemas are the study's, with edits: `query`'s example kind is `combobox` (the reader has no `select`), `snapshot` mentions `view`, and two phrases tied to a form's save were trimmed from `act`.
+- Tests: fixture screens in the package, server tests without an app, and an end-to-end script against `example/` on macOS.

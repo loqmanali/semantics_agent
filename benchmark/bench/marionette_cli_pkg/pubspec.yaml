@@ -1,0 +1,6 @@
+name: marionette_cli_pkg
+publish_to: none
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+dependencies:
+  marionette_cli: 0.7.0

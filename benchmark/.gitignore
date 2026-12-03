@@ -1,0 +1,15 @@
+.DS_Store
+.dart_tool/
+build/
+.flutter-plugins*
+.packages
+*.iml
+.idea/
+bench/save/
+bench/apps/
+bench/marionette-cli
+bench/current.json
+bench/tapir-state.json
+bench/runs/
+bench/marionette_cli_pkg/.dart_tool/
+bench/marionette_cli_pkg/pubspec.lock

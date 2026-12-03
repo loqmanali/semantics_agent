@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.1.4
+
+Version bump only, to match `semantics_agent` (spec P8). No code change.
+
+## 0.1.3
+
+P7 `connect` takes `uri` as optional and finds the app itself through the Dart tooling daemons: one match connects and names the app, several connect to none and are listed, none is an error. No new dependency. The `connect` description and the server instructions say so. The server reports version 0.1.3.
+
+## 0.1.2
+
+P6.4 The `act` and `snapshot` descriptions say refs last only within one app run. Schemas unchanged. The server reports version 0.1.2.
+
+## 0.1.1
+
+Fixes from the first real-app trial (spec P5; `docs/2026-12-01-real-app-trial.md`).
+
+- P5.4 The `act` and `snapshot` descriptions document `nNN` refs from a snapshot as `ref` values, and `scrollUp`/`scrollDown` on a list's ref. Schemas unchanged.
+
+## 0.1.0
+
+First version, ported from the study's prototype (kept in `benchmark/`).
+
+- `semantics_agent`: `SemanticsAgent.install({allow})`; extensions `ext.semantics_agent.snapshot` and `ext.semantics_agent.invoke`; no-op in release builds. Snapshot, query and batched act (3 s frame give-up, stop at first failure, diff and values). `allow` per step. Every render view is read (the prototype read the first only); with several views each component carries `view`.
+- `semantics_agent_mcp`: MCP over stdio with `connect`, `snapshot`, `query`, `act`, `disconnect` (`dart_mcp` 0.5.2, `vm_service` 15.4.0, both pinned). Tool descriptions and schemas are the study's, with edits: `query`'s example kind is `combobox` (the reader has no `select`), `snapshot` mentions `view`, and two phrases tied to a form's save were trimmed from `act`.
+- Tests: fixture screens in the package, server tests without an app, and an end-to-end script against `example/` on macOS.

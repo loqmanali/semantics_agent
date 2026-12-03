@@ -1,0 +1,126 @@
+# semantics_agent
+
+**Let an AI agent drive a running Flutter app through its accessibility tree.** One line in the app, no other change.
+
+<p><img src=".github/readme/badge-license.svg" alt="license: MIT" height="20"> <img src=".github/readme/badge-mode.svg" alt="runs in: debug and profile builds" height="20"> <img src=".github/readme/badge-mcp.svg" alt="MCP: stdio server" height="20"></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/ledger-dark.svg">
+    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k, tapir 525.3k, semantics_agent 115.1k, hand-declared bridge 73.0k. semantics_agent used 4.6 times fewer tokens and cost 2.7 times less than tapir, in 8 calls against 36." width="560">
+  </picture>
+</p>
+
+Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent row was measured with the generic prototype this package was ported from, not the published package. The hand-declared bridge is a separate prototype that needs code written per app. [Method, caveats and how to rerun it](benchmark/README.md).
+
+<details>
+<summary>The full table</summary>
+
+| Driver | Calls | Text read | Seconds | Tokens | Cost | Correct |
+|---|---|---|---|---|---|---|
+| marionette 0.7.0 (widget tree, taps, screenshots) | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
+| tapir 1.1.0 (semantics tree, taps) | 36 | 14.2k | 100 | 525.3k | $0.140 | 3/3 |
+| hand-declared bridge (code per app) | 4 | 1.5k | 20 | 73.0k | $0.034 | 3/3 |
+| semantics_agent approach (generic, no declarations) | 8 | 4.3k | 38 | 115.1k | $0.052 | 3/3 |
+
+Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
+
+</details>
+
+## How it works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/tree-dark.svg">
+    <img src=".github/readme/tree-light.svg" alt="An illustrative sign-in screen next to the list the agent reads from it: n1 textfield Email, n2 textfield Password (hidden, 11 characters), n3 switch Auto renew on, n4 button Save." width="560">
+  </picture>
+</p>
+
+A Flutter app already describes itself to screen readers: a semantics tree of fields, switches and buttons, with labels and states. semantics_agent reads that tree and gives the agent a short list of what is on screen. The agent then sends one batched `act` call with every step it can plan (set a field, flip a switch, press a button, pick a menu item, scroll to find a row) and gets back what changed. `connect` finds the running app by asking the Dart Tooling Daemon, so you rarely need to paste an address.
+
+## Install
+
+**1. Add the package to your app.** It is not on pub.dev yet, so use a git dependency:
+
+```yaml
+dependencies:
+  semantics_agent:
+    git:
+      url: https://github.com/loqmanali/semantics_agent.git
+      path: packages/semantics_agent
+```
+
+**2. Install it before `runApp`:**
+
+```dart
+void main() {
+  SemanticsAgent.install(); // debug and profile only
+  runApp(const MyApp());
+}
+```
+
+**3. Give your agent the tools.** In Claude Code, install the plugin. It bundles the MCP server and a skill that teaches the agent to use it:
+
+```sh
+claude plugin marketplace add loqmanali/semantics_agent
+claude plugin install semantics-agent@loqman-flutter
+```
+
+Or register the MCP server by hand from a clone of this repository (run `dart pub get` once in `packages/semantics_agent_mcp` first):
+
+```sh
+claude mcp add semantics-agent -- dart run <path-to-clone>/packages/semantics_agent_mcp/bin/semantics_agent_mcp.dart
+```
+
+Add `-s user` to register it for every project. `dart` must be on the `PATH` that Claude Code starts with. For the plugin you can instead set `FLUTTER_ROOT`, or have `flutter` on the `PATH`. The plugin's launcher runs `dart pub get` on first start.
+
+## Use
+
+Start the app with `flutter run` (or `flutter run --profile`) and ask your agent to check it. With no address, `connect` asks the Dart tooling daemons on this machine for running apps that called `install()`. One app: it connects and says which. Several: it connects to none and lists them, because `act` presses real buttons; call `connect` again with the address of the one you want. After a restart, connect again.
+
+| Tool | What it does |
+|---|---|
+| `connect` | Connects to a running debug or profile app that called `install()`. Finds it by itself, or takes the VM service address that `flutter run` prints. |
+| `snapshot` | Lists the components on screen: ref, kind, label, row text, value or state, section and actions. |
+| `query` | Finds components by text, for when `act` could not find one or a section is long. |
+| `act` | Runs a batch of steps in order and stops at the first failure: `setValue`, `setChecked`, `press`, `scrollUp`, `scrollDown`, `expect`. Returns what changed and every field's value after. |
+| `disconnect` | Closes the connection. The app keeps running. |
+
+## In a real app
+
+On a production B2B app (not named here), an agent signed in and worked through the settings, driven only by these tools. On 0.1.0 that took 47 calls, 27.7k characters of tool output and 5 failed acts. On 0.1.1, after the fixes the first run found, it took 10 calls, 8.2k characters and 2 failed acts (both were the driver's own mistakes). Arabic labels were read exactly. Notes and the bugs it found: [docs/2026-12-01-real-app-trial.md](docs/2026-12-01-real-app-trial.md).
+
+## Safety
+
+- **Release builds do nothing.** `SemanticsAgent.install` returns at once when `kReleaseMode` is true: no extensions, and no semantics switched on by this package.
+- **You can veto any step.** `SemanticsAgent.install(allow: (action) => ...)` is asked before every step with the resolved component (`ref`, `kind`, `label`, `action`, `args`). Return `false` and the step fails with "The app refused", and the agent is told to stop.
+- **Obscured fields stay in the app.** Their values come back as `(hidden, N characters)`. This holds only for fields the app marks as obscured; a custom PIN input that does not is echoed back, so mark it.
+- Do not point an agent at an app connected to a production backend. Use a local or test backend and test accounts.
+
+<details>
+<summary>What it cannot do</summary>
+
+- **Closed dropdowns and menus.** Their options are not in the tree until opened. `setValue` on a dropdown, and `press` with a menu-item text, open the control and pick by label; a wrong label fails and lists what is shown.
+- **Unbuilt tabs and rows.** Only what is built exists. Another tab's content is invisible until the tab is pressed (a step), and rows of a long lazy list are found by scrolling during `act`, not listed.
+- **A failed menu step leaves the menu open.** The next `act` or `snapshot` sees it.
+- **Native OS dialogs.** Alerts drawn by the operating system are not in the semantics tree and cannot be seen or dismissed here.
+- **Mark a step as needing a person.** The app cannot say "ask the user first" other than by `allow` refusing.
+- **Tell an agent's change from a user's.** The app's own callbacks run the same either way.
+- **Plain text.** Static text is used as a heading for what follows, or as a row's text; it is not listed as a component by itself.
+- Anything a widget does not expose in its semantics is invisible to it.
+
+</details>
+
+## Tests
+
+```sh
+cd packages/semantics_agent && flutter test            # fixture screens
+cd packages/semantics_agent_mcp && dart test -x slow   # server without an app
+cd packages/semantics_agent_mcp && tool/e2e.sh         # launches example/ on macOS, drives it, stops it
+```
+
+`example/` is a small macOS app that uses the package; the end-to-end test drives it. Issues and pull requests are welcome: please run the tests above first.
+
+## License
+
+[MIT](LICENSE)

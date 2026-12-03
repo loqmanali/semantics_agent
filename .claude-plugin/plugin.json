@@ -1,0 +1,15 @@
+{
+  "name": "semantics-agent",
+  "displayName": "Semantics Agent",
+  "version": "0.1.4",
+  "license": "MIT",
+  "description": "Drive a running Flutter app (debug or profile) from its semantics tree: snapshot, batched steps, query.",
+  "author": { "name": "loqmanali", "url": "https://github.com/loqmanali" },
+  "repository": "https://github.com/loqmanali/semantics_agent",
+  "keywords": ["flutter", "dart", "semantics", "mcp", "testing"],
+  "mcpServers": {
+    "semantics-agent": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/semantics-agent-mcp.sh"
+    }
+  }
+}

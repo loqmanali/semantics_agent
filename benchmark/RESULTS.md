@@ -8,7 +8,7 @@ Sonnet through Claude Code, same task and system prompt, one command tool, macOS
 |---|---|---|---|---|---|---|
 | marionette 0.7.0 (widget tree, taps, screenshots) | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
 | tapir 1.1.0 (semantics tree, taps) | 36 | 14.2k | 100 | 525.3k | $0.140 | 3/3 |
-| bridge prototype (declared state and actions, batched `act`) | 4 | 1.5k | 20 | 73.0k | $0.034 | 3/3 |
+| bridge prototype (upper bound, not a tool: declarations hand-written per screen, batched `act`) | 4 | 1.5k | 20 | 73.0k | $0.034 | 3/3 |
 | semantics bridge (B3.5: generic, derived from the semantics tree, batched `act`, no declarations) | 8 | 4.3k | 38 | 115.1k | $0.052 | 3/3 |
 
 Medians of 3. Total spent on all 15 runs: about $1.93.

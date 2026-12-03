@@ -16,7 +16,7 @@ Per run: tool calls, characters the tool returned, seconds, tokens, cost, and wh
 |---|---|---|
 | `marionette` | Widget tree, taps, screenshots | [`marionette_flutter`](https://pub.dev/packages/marionette_flutter) 0.7.0 and its CLI, third party |
 | `tapir` | Semantics tree, one tap per call | [`tapir`](https://pub.dev/packages/tapir) 1.1.0, third party |
-| `bridge` | Hand-written declarations of the screen's state and actions, batched `act` | `bench_app/lib/bridge/`, written for this screen |
+| `bridge` | Upper bound, not a tool: hand-written declarations of the screen's state and actions, batched `act` | `bench_app/lib/bridge/`, written for this screen |
 | `semantics` | Generic layer derived from the semantics tree, batched `act`, no declarations | `bench_app/lib/semantics_bridge/` |
 
 The `semantics` arm is the **prototype this package was ported from**, not the published `semantics_agent`. The package differs from it (every render view is read, redaction of obscured fields, selected state on buttons, `allow` per step, fixes from real-app trials; see the CHANGELOG), so these numbers describe the prototype. They are medians of 3 runs per arm, on one screen, with one model.

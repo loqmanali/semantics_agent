@@ -42,14 +42,10 @@ A Flutter app already describes itself to screen readers: a semantics tree of fi
 
 ## Install
 
-**1. Add the package to your app.** It is not on pub.dev yet, so use a git dependency:
+**1. Add the package to your app:**
 
-```yaml
-dependencies:
-  semantics_agent:
-    git:
-      url: https://github.com/loqmanali/semantics_agent.git
-      path: packages/semantics_agent
+```sh
+flutter pub add semantics_agent
 ```
 
 **2. Install it before `runApp`:**
@@ -68,13 +64,14 @@ claude plugin marketplace add loqmanali/semantics_agent
 claude plugin install semantics-agent@loqman-flutter
 ```
 
-Or register the MCP server by hand from a clone of this repository (run `dart pub get` once in `packages/semantics_agent_mcp` first):
+Or install the MCP server as a command and register it by hand:
 
 ```sh
-claude mcp add semantics-agent -- dart run <path-to-clone>/packages/semantics_agent_mcp/bin/semantics_agent_mcp.dart
+dart pub global activate semantics_agent_mcp
+claude mcp add semantics-agent -- semantics_agent_mcp
 ```
 
-Add `-s user` to register it for every project. `dart` must be on the `PATH` that Claude Code starts with. For the plugin you can instead set `FLUTTER_ROOT`, or have `flutter` on the `PATH`. The plugin's launcher runs `dart pub get` on first start.
+Add `-s user` to register it for every project. `semantics_agent_mcp` (in `~/.pub-cache/bin`) must be on the `PATH` that Claude Code starts with. For the plugin, `dart` must be on it instead, or set `FLUTTER_ROOT`, or have `flutter` on the `PATH`. The plugin's launcher runs `dart pub get` on first start.
 
 ## Use
 

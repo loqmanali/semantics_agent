@@ -1,7 +1,15 @@
 name: semantics_agent
-description: Lets an agent drive a running Flutter app (debug or profile) from its semantics tree, with batched steps and one install line.
+description: Lets an AI agent drive a running Flutter app (debug or profile) through its semantics tree, with batched steps and one install line.
 version: 0.1.4
-publish_to: none
+homepage: https://github.com/loqmanali/semantics_agent
+repository: https://github.com/loqmanali/semantics_agent/tree/main/packages/semantics_agent
+issue_tracker: https://github.com/loqmanali/semantics_agent/issues
+topics:
+  - accessibility
+  - testing
+  - mcp
+  - ai
+  - flutter
 
 environment:
   sdk: ^3.14.0

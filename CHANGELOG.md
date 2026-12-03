@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+pub.dev ready (spec P10).
+
+- Both packages are publishable: pubspec metadata, package READMEs, `example/` for `semantics_agent`, and an `executables` entry so `dart pub global activate semantics_agent_mcp` installs the `semantics_agent_mcp` command. No code change; versions stay at 0.1.4.
+
 ## 0.1.4
 
 No frame stall in a hidden window (spec P8).

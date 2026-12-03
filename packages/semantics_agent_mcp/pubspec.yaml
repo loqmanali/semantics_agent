@@ -1,15 +1,26 @@
 name: semantics_agent_mcp
-description: MCP server that lets an agent drive a Flutter app running semantics_agent.
+description: MCP server that lets an AI agent drive a running Flutter app through its semantics tree. Pairs with the semantics_agent package.
 version: 0.1.4
-publish_to: none
+homepage: https://github.com/loqmanali/semantics_agent
+repository: https://github.com/loqmanali/semantics_agent/tree/main/packages/semantics_agent_mcp
+issue_tracker: https://github.com/loqmanali/semantics_agent/issues
+topics:
+  - mcp
+  - ai
+  - testing
+  - accessibility
+  - flutter
+
+executables:
+  semantics_agent_mcp: semantics_agent_mcp
 
 environment:
   sdk: ^3.14.0
 
 # Add regular dependencies here.
 dependencies:
-  dart_mcp: 0.5.2
-  vm_service: 15.4.0
+  dart_mcp: ^0.5.2
+  vm_service: ^15.4.0
 
 dev_dependencies:
   lints: ^6.0.0

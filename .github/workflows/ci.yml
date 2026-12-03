@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The version the packages need (pubspec: sdk ^3.14.0, flutter >=3.50.0).
+  FLUTTER_VERSION: 3.50.1
+
+jobs:
+  semantics_agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/semantics_agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('packages/semantics_agent/pubspec.yaml') }}
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --reporter expanded
+      - run: flutter pub publish --dry-run
+
+  semantics_agent_mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/semantics_agent_mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('packages/semantics_agent_mcp/pubspec.lock') }}
+      - run: dart pub get --enforce-lockfile
+      - run: dart analyze
+      # The e2e test is tagged `slow`: it needs macOS and launches a Flutter
+      # app, so it is not run in CI. Run it locally with `dart test -t slow`.
+      - run: dart test -x slow --reporter expanded
+      - run: dart pub publish --dry-run
+
+  bench_app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: benchmark/bench_app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('benchmark/bench_app/pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test --reporter expanded
+
+  example:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: example
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('example/pubspec.lock', 'packages/semantics_agent/pubspec.yaml') }}
+      - run: flutter pub get
+      - run: flutter analyze

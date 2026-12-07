@@ -33,6 +33,9 @@ Nothing from marionette or tapir is vendored. Both are fetched from pub.dev at p
 
 Prerequisites: macOS, Flutter on `PATH`, `dart pub global activate semantics_agent_mcp 0.1.4` (for the `package` arm), Node 22 or newer (global `WebSocket`, `import.meta.dirname`), the `claude` CLI logged in. Set `CLAUDE_BIN` if it is not on `PATH` as `claude`.
 
+To run the `package` arm on this repository's code instead of pub.dev: set `SEMANTICS_AGENT_MCP_CMD` to the server command (split on spaces, so an absolute path without spaces), like `SEMANTICS_AGENT_MCP_CMD="$(cd ../.. && pwd)/scripts/semantics-agent-mcp.sh"` from `bench/`, which starts `packages/semantics_agent_mcp` from source.
+Give the app the local package with an uncommitted `bench_app/pubspec_overrides.yaml` (git-ignored) holding `dependency_overrides: {semantics_agent: {path: ../../packages/semantics_agent}}`, then rebuild it with `./build.sh package` (this rewrites `bench_app/pubspec.lock`; restore it afterwards).
+
 ```sh
 # 1. The test app's checks
 cd benchmark/bench_app && flutter pub get && flutter analyze && flutter test

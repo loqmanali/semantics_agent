@@ -1,10 +1,13 @@
 // spec: P12.1 — speak MCP over stdio to the published semantics_agent_mcp server
 // (`dart pub global activate semantics_agent_mcp 0.1.4`). One short-lived server per call:
 // the server keeps its connection in memory, so each call connects first.
+// spec: P18.1 SEMANTICS_AGENT_MCP_CMD, split on spaces, starts another server, like the
+// local source: "/abs/path/to/scripts/semantics-agent-mcp.sh".
 import { spawn } from "node:child_process"
 
 export async function withServer(fn) {
-  const child = spawn("dart", ["pub", "global", "run", "semantics_agent_mcp"], { stdio: ["pipe", "pipe", "ignore"] })
+  const [cmd, ...args] = (process.env.SEMANTICS_AGENT_MCP_CMD ?? "dart pub global run semantics_agent_mcp").split(" ")
+  const child = spawn(cmd, args, { stdio: ["pipe", "pipe", "ignore"] })
   let id = 0, buf = ""
   const pending = new Map()
   child.stdout.on("data", (c) => {

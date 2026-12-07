@@ -44,26 +44,33 @@ class _Report implements Exception {
   final String message;
 }
 
+/// Finds the running apps that have the extension; [hasExtension] says
+/// whether one VM service does. Injected in tests. spec: P13.5
+typedef Discover = Future<List<FoundApp>> Function(
+  Future<bool> Function(VmService vm) hasExtension,
+);
+
 base class SemanticsAgentServer extends MCPServer with ToolsSupport {
-  SemanticsAgentServer(super.channel)
-    : super.fromStreamChannel(
+  SemanticsAgentServer(super.channel, {Discover? discover})
+    : _discover = discover ?? discoverApps,
+      super.fromStreamChannel(
         implementation: Implementation(
           name: 'semantics_agent_mcp',
-          version: '0.1.4',
+          version: '0.1.5',
         ),
         instructions:
-            'Drives a running Flutter app. Call connect first, then snapshot, '
-            'query and act. connect finds the app by itself when exactly one '
-            'is running; if it lists several, call it again with the uri of '
-            'the one you want.',
+            'Drives a running Flutter app: snapshot, query and act. They '
+            'connect by themselves when exactly one app is running; if they '
+            'list several, call connect with the uri of the one you want. '
+            'connect also switches to another app.',
       ) {
     registerTool(connectTool, _connect);
-    registerTool(disconnectTool, _disconnect);
     registerTool(snapshotTool, (r) => _call('snapshot', r));
     registerTool(queryTool, (r) => _call('query', r));
     registerTool(actTool, (r) => _call('act', r));
   }
 
+  final Discover _discover;
   VmService? _vm;
   String? _lost; // why the last connection ended, if the app ended it
 
@@ -95,47 +102,38 @@ base class SemanticsAgentServer extends MCPServer with ToolsSupport {
     return null;
   }
 
-  Future<CallToolResult> _connect(CallToolRequest request) async {
-    final String ws;
-    String? which; // spec: P7.3 set when the app was found, not given
-    final given = request.arguments?['uri'];
-    if (given == null) {
-      final apps = await discoverApps((vm) async => await _isolate(vm) != null);
-      if (apps.isEmpty) {
-        return _text(
-          'No running app with SemanticsAgent.install() found. Start it with '
-          '`flutter run` (debug or profile) with SemanticsAgent.install() '
-          'before runApp, or pass the uri `flutter run` prints.',
-          error: true,
-        );
-      }
-      if (apps.length > 1) {
-        return _text(
-          'Found ${apps.length} apps and connected to none, because act '
-          'presses real buttons. Call connect again with the uri of the one '
-          'you want:\n${apps.map((a) => '- $a').join('\n')}',
-          error: true,
-        );
-      }
-      ws = apps.single.uri;
-      which = '${apps.single}';
-    } else {
-      try {
-        ws = webSocketUri('$given');
-      } on FormatException catch (e) {
-        return _text(e.message, error: true);
-      }
+  /// spec: P7.3 the one running app with the extension; several or none is
+  /// a [_Report] that says what to do.
+  Future<FoundApp> _findOne() async {
+    final apps = await _discover((vm) async => await _isolate(vm) != null);
+    if (apps.isEmpty) {
+      throw _Report(
+        'No running app with SemanticsAgent.install() found. Start it with '
+        '`flutter run` (debug or profile) with SemanticsAgent.install() '
+        'before runApp, or pass the uri `flutter run` prints to connect.',
+      );
     }
+    if (apps.length > 1) {
+      throw _Report(
+        'Found ${apps.length} apps and connected to none, because act '
+        'presses real buttons. Call connect with the uri of the one you '
+        'want:\n${apps.map((a) => '- $a').join('\n')}',
+      );
+    }
+    return apps.single;
+  }
+
+  /// Connects to the VM service at [ws] and returns the isolate with the
+  /// extension; a [_Report] when it cannot.
+  Future<String> _open(String ws) async {
     await _drop();
-    _lost = null;
     final VmService vm;
     try {
       vm = await vmServiceConnectUri(ws).timeout(const Duration(seconds: 10));
     } catch (e) {
-      return _text(
+      throw _Report(
         'Cannot reach the app at $ws ($e). Is it still running? '
         '`flutter run` prints a new address on every start.',
-        error: true,
       );
     }
     // The extension is registered by main(); right after launch it may not be there yet.
@@ -148,13 +146,13 @@ base class SemanticsAgentServer extends MCPServer with ToolsSupport {
     }
     if (isolate == null) {
       await vm.dispose();
-      return _text(
+      throw _Report(
         'Connected, but no isolate has $_probe: the app did not call '
         'SemanticsAgent.install() in main(), or it is a release build.',
-        error: true,
       );
     }
     _vm = vm;
+    _lost = null;
     unawaited(
       vm.onDone.then((_) {
         if (identical(_vm, vm)) {
@@ -163,34 +161,76 @@ base class SemanticsAgentServer extends MCPServer with ToolsSupport {
         }
       }),
     );
-    return _text(
-      which == null
-          ? 'Connected to isolate $isolate.'
-          : 'Connected to isolate $isolate. App: $which.',
-    );
+    return isolate;
+  }
+
+  Future<CallToolResult> _connect(CallToolRequest request) async {
+    final given = request.arguments?['uri'];
+    try {
+      if (given != null) {
+        return _text(
+          'Connected to isolate ${await _open(webSocketUri('$given'))}.',
+        );
+      }
+      final app = await _findOne();
+      return _text('Connected to isolate ${await _open(app.uri)}. App: $app.');
+    } on FormatException catch (e) {
+      return _text(e.message, error: true);
+    } on _Report catch (r) {
+      return _text(r.message, error: true);
+    }
   }
 
   static String _stopped(String why) =>
       'The app stopped responding ($why). It probably exited or restarted; '
-      'connect again with its new address.';
+      'the next call connects again by itself.';
 
-  Future<CallToolResult> _disconnect(CallToolRequest request) async {
-    _lost = null;
-    final was = _vm != null;
-    await _drop();
-    return _text(was ? 'Disconnected.' : 'Was not connected.');
-  }
-
+  /// spec: P13.2 snapshot, query and act connect by themselves when not
+  /// connected, and say so in a first line.
   Future<CallToolResult> _call(String tool, CallToolRequest request) async {
-    final vm = _vm;
-    if (vm == null) {
-      if (_lost != null) return _text(_lost!, error: true);
+    if (_vm != null) return _send(_vm!, tool, request);
+    final lost = _lost;
+    final FoundApp app;
+    try {
+      app = await _findOne();
+      await _open(app.uri);
+    } on _Report catch (r) {
       return _text(
-        'Not connected to an app. Call connect with the VM service address '
-        '`flutter run` printed.',
+        lost == null ? r.message : '$lost\n${r.message}',
         error: true,
       );
     }
+    final hello = lost == null
+        ? 'Connected to $app.'
+        : 'Reconnected to $app; refs from before are no longer valid.';
+    // A ref like n12 from the old run may name another component now.
+    if (lost != null && tool == 'act' && _namesRefs(request)) {
+      return _text(
+        '$hello\nNothing was done: this act names refs (nNN) from before the '
+        'restart. Take a snapshot, or name components by label.',
+        error: true,
+      );
+    }
+    final r = await _send(_vm!, tool, request);
+    return _text(
+      '$hello\n${(r.content.single as TextContent).text}',
+      error: r.isError == true,
+    );
+  }
+
+  static final _ref = RegExp(r'^n\d+$', caseSensitive: false);
+
+  /// Whether an act's steps name a component by a snapshot ref (nNN).
+  static bool _namesRefs(CallToolRequest request) => [
+    for (final step in (request.arguments?['steps'] as List?) ?? const [])
+      if (step is Map) '${step['ref']}'.trim(),
+  ].any(_ref.hasMatch);
+
+  Future<CallToolResult> _send(
+    VmService vm,
+    String tool,
+    CallToolRequest request,
+  ) async {
     try {
       final isolate = await _isolate(vm).timeout(callTimeout);
       if (isolate == null) {
@@ -227,7 +267,8 @@ base class SemanticsAgentServer extends MCPServer with ToolsSupport {
     } catch (e) {
       // A closed socket, a dead isolate, a sentinel.
       await _drop();
-      return _text(_stopped('$e'), error: true);
+      _lost = _stopped('$e'); // so the next call says it reconnected
+      return _text(_lost!, error: true);
     }
   }
 }

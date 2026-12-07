@@ -1,4 +1,4 @@
-// spec: P2.4 the server against a real app: example/ launched with
+// spec: P2.4, P13.5 the server against a real app: example/ launched with
 // `flutter run -d macos`, driven over MCP stdio. Slow (builds the app).
 // Run: tool/e2e.sh   (needs `flutter` on PATH, or FLUTTER=/path/to/flutter)
 @Tags(['slow'])
@@ -41,7 +41,7 @@ void main() {
     );
   });
 
-  test('connect, snapshot and act drive the example app', () async {
+  test('auto-connect, snapshot and act drive the example app', () async {
     // 1. Launch the app and read the VM service address from its output.
     app = await Process.start(_flutter, [
       'run',
@@ -87,37 +87,34 @@ void main() {
 
     final names = (await conn.listTools()).tools.map((t) => t.name).toList();
     print('[e2e] tools/list: $names');
-    expect(
-      names,
-      containsAll(['connect', 'snapshot', 'query', 'act', 'disconnect']),
-    );
+    expect(names, unorderedEquals(['connect', 'snapshot', 'query', 'act']));
 
-    // spec: P7.5 connect with no address. Other apps with the extension may be
-    // running on this machine; then it must refuse and list ours among them.
-    final auto = await conn.callTool(CallToolRequest(name: 'connect'));
-    print('[e2e] connect with no uri: ${textOf(auto)}');
+    // spec: P13.2, P13.5 no connect: the first call is a snapshot, and it
+    // connects by itself. Other apps with the extension may be running on
+    // this machine; then it must refuse and list ours among them, and only
+    // then is ours picked with connect and its uri.
     final port = Uri.parse(vmUri).port;
-    if (auto.isError == true) {
-      expect(textOf(auto), contains('connected to none'));
-      expect(textOf(auto), contains(':$port/'));
-      expect(
-        (await conn.callTool(CallToolRequest(name: 'snapshot'))).isError,
-        true,
+    var snap = await conn.callTool(CallToolRequest(name: 'snapshot'));
+    final hello = textOf(snap).split('\n').first;
+    print('[e2e] first snapshot, first line: $hello');
+    final several = snap.isError == true;
+    if (several) {
+      print('[e2e] several apps running: P13.2 one-app path NOT exercised');
+      expect(textOf(snap), contains('connected to none'));
+      expect(textOf(snap), contains(':$port/'));
+      final picked = await conn.callTool(
+        CallToolRequest(name: 'connect', arguments: {'uri': vmUri}),
       );
+      expect(picked.isError, isNot(true));
+      snap = await conn.callTool(CallToolRequest(name: 'snapshot'));
     } else {
-      expect(textOf(auto), contains(':$port/'));
-      final snapAuto = await conn.callTool(CallToolRequest(name: 'snapshot'));
-      expect(textOf(snapAuto), contains('Tap me'));
+      expect(hello, startsWith('Connected to '));
+      expect(hello, contains(':$port/'));
     }
-
-    final connected = await conn.callTool(
-      CallToolRequest(name: 'connect', arguments: {'uri': vmUri}),
-    );
-    print('[e2e] connect: ${textOf(connected)}');
-    expect(connected.isError, isNot(true));
-
-    final snap = await conn.callTool(CallToolRequest(name: 'snapshot'));
-    final components = (jsonDecode(textOf(snap)) as Map)['components'] as List;
+    // The JSON is the last line; a first line, if any, says it connected.
+    final components =
+        (jsonDecode(textOf(snap).split('\n').last) as Map)['components']
+            as List;
     for (final c in components) {
       print('[e2e] snapshot: ${jsonEncode(c)}');
     }
@@ -181,10 +178,15 @@ void main() {
     expect(textOf(missing), contains('did not call SemanticsAgent.install()'));
     bare.kill();
 
-    // P2.3: the app exits under a live connection.
-    await conn.callTool(
-      CallToolRequest(name: 'connect', arguments: {'uri': vmUri}),
-    );
+    // P2.3: the app exits under a live connection. The failed connect above
+    // dropped the connection; the next call connects again by itself.
+    final back = several
+        ? await conn.callTool(
+            CallToolRequest(name: 'connect', arguments: {'uri': vmUri}),
+          )
+        : await conn.callTool(CallToolRequest(name: 'snapshot'));
+    print('[e2e] back on the example app: ${textOf(back).split('\n').first}');
+    expect(back.isError, isNot(true));
     app!.stdin.writeln('q');
     await app!.exitCode.timeout(const Duration(seconds: 30));
     final gone = await conn.callTool(CallToolRequest(name: 'snapshot'));
@@ -192,8 +194,6 @@ void main() {
     expect(gone.isError, true);
     expect(textOf(gone), contains('stopped responding'));
 
-    final after = await conn.callTool(CallToolRequest(name: 'disconnect'));
-    print('[e2e] disconnect: ${textOf(after)}');
     await client.shutdown();
   }, timeout: const Timeout(Duration(minutes: 12)));
 }

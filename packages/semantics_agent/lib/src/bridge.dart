@@ -8,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 
 import 'reader.dart';
+import 'report.dart';
 
 /// A step an agent asks to run, resolved to its component, for `allow` to decide.
 class AgentAction {
@@ -287,16 +288,18 @@ class SemanticsBridge {
   Future<Map<String, Object?>> _act(Map<String, Object?> input) async {
     final steps = (input['steps'] as List?) ?? const [];
     final report = <Map<String, Object?>>[];
+    Set<int>? start; // spec: P13.1 what was on screen when the call began
     for (var i = 0; i < steps.length; i++) {
       try {
         await _settle();
+        start ??= {for (final x in read()) x.id};
         final step = (steps[i] as Map).cast<String, Object?>();
         final action = '${step['action']}';
         final args = ((step['args'] as List?) ?? const []).cast<Object?>();
         final e = await _find('${step['ref']}', action);
         // spec: P5.3 an obscured field's text is not shown to `allow` either.
         final shown = e.state['obscured'] == true
-            ? [for (final a in args) _hidden('$a'.length)]
+            ? [for (final a in args) hidden('$a'.length)]
             : args;
         if (allow != null &&
             !await allow!(AgentAction(e.ref, e.kind, e.label, action, shown))) {
@@ -310,68 +313,25 @@ class SemanticsBridge {
           'ref': e.ref,
           'action': action,
           'changed': ?changed,
-          'diff': _diff(before, after),
+          'diff': diff(before, after),
         });
       } on _Failure catch (f) {
         return {
           'ok': false,
           'error': {'step': i, 'message': f.message},
           'steps': report,
-          'values': _values(),
+          'values': values(read()),
+          ...appeared(start, read()),
         };
       }
     }
-    return {'ok': true, 'steps': report, 'values': _values()};
+    return {
+      'ok': true,
+      'steps': report,
+      'values': values(read()),
+      ...appeared(start, read()),
+    };
   }
-
-  static String jsonKey(Entry e) =>
-      '${e.kind}|${e.label}|${e.value}|${e.state}|${e.row}';
-
-  /// What changed on screen: entries whose value or state moved, and how many
-  /// came or went.
-  List<String> _diff(Map<int, String> before, List<Entry> after) {
-    final out = <String>[];
-    final ids = <int>{};
-    var added = 0;
-    for (final e in after) {
-      ids.add(e.id);
-      final was = before[e.id];
-      if (was == null) {
-        added++;
-      } else if (was != jsonKey(e)) {
-        out.add('${e.label.isEmpty ? e.kind : e.label}: ${_show(e)}');
-      }
-    }
-    final gone = before.keys.where((id) => !ids.contains(id)).length;
-    if (added > 0) out.add('$added appeared');
-    if (gone > 0) out.add('$gone went');
-    return out.take(8).toList();
-  }
-
-  // spec: P5.3 the one form an obscured field's text takes outside the app.
-  static String _hidden(int length) => '(hidden, $length characters)';
-
-  String _show(Entry e) => e.state['obscured'] == true
-      ? _hidden((e.value ?? '').length)
-      : e.value ??
-            (e.state['on'] ?? e.state['checked'] ?? e.state['selected'] ?? '')
-                .toString();
-
-  /// Every field's state after a call.
-  List<String> _values() => [
-    for (final e in read().where(
-      (e) => const {
-        'textField',
-        'combobox',
-        'switch',
-        'checkbox',
-        'radio',
-        'slider',
-        'tab',
-      }.contains(e.kind),
-    ))
-      '${e.section.isEmpty ? '' : '${e.section.join(' > ')} > '}${e.label.isEmpty ? e.kind : e.label}: ${_show(e)}',
-  ];
 
   Future<Object?> _run(Entry e, String action, List<Object?> args) async {
     final arg = args.firstOrNull;
@@ -399,7 +359,7 @@ class SemanticsBridge {
                   : 'The field kept "$got": the change did not take.',
             );
           }
-          return hide ? _hidden(v.length) : v;
+          return hide ? hidden(v.length) : v;
         }
         // A read-only field that expands: open it, then pick the option shown.
         final before = {for (final x in read()) x.id};

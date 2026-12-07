@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "maxLines": 400,
+  "dupWindow": 8,
+  "files": {
+    "packages/semantics_agent/lib/src/bridge.dart": {
+      "lines": 425
+    }
+  },
+  "duplicates": []
+}

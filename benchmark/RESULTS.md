@@ -30,6 +30,7 @@ The published package, with zero app changes beyond one install line, used 4.0x 
 
 - n=3 per arm, one screen, one model.
 - The package arm drives the published `semantics_agent_mcp` 0.1.4 server over MCP stdio (`bench/mcp.mjs`), one short-lived server per command, connecting to the app by its address first. The tool list the model reads is the server's own `tools/list`, and the text it reads is the package's own. The 2026-12-04 runs were made on a different day from the older rows; only package and tapir are same-day.
+- The task prompt (`bench/task.mjs`) still calls the tools "the published semantics_agent_mcp server's tools" in the 2026-12-07 runs, which ran the 0.1.5 code from source. It was left unchanged so the runs stay comparable.
 - The bridge's declarations were written by hand over this screen's model. A real app would pay that cost per screen unless the package derives declarations from standard widgets. This is the open design question.
 - Marionette run 2 failed with no save: the app stopped responding to its taps after the name was entered. Cause not investigated; counted as a failure.
 - Tapir agents could not read switch on/off state from its snapshot in any run; they trusted `set_checkbox`. Flutter does expose it (`SwitchListTile` semantics carry `isToggled`, probe 2026-12-01); tapir 1.1.0's snapshot drops it (`ext_snapshot.dart` `_roleFor` never tests `isToggled`, so a switch prints as `button`). Our harness passes tapir's output unchanged.

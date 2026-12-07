@@ -11,7 +11,7 @@
   </picture>
 </p>
 
-Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent and tapir rows were measured on 2026-12-04 with the published packages (`semantics_agent` and `semantics_agent_mcp` 0.1.4); the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
+Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent 0.1.4 and tapir rows were measured on 2026-12-04 with the published packages (`semantics_agent` and `semantics_agent_mcp` 0.1.4), the semantics_agent 0.1.5 row (table only) on 2026-12-07 with its code run from source; the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
 
 <details>
 <summary>The full table</summary>
@@ -20,10 +20,11 @@ Median of 3 runs on one settings screen, with one model (Sonnet through Claude C
 |---|---|---|---|---|---|---|
 | marionette 0.7.0 (widget tree, taps, screenshots), 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
 | tapir 1.1.0 (semantics tree, taps), 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
+| **semantics_agent 0.1.5 (no declarations), its code run from source, 2026-12-07** | 5 | 3.6k | 32 | 78.1k | $0.035 | 3/3 |
 | **semantics_agent 0.1.4, published package (no declarations), 2026-12-04** | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
 | *upper bound: our study prototype, declarations hand-written per screen, 2026-12-01* | *4* | *1.5k* | *20* | *73.0k* | *$0.034* | *3/3* |
 
-The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 11 calls against 4. semantics_agent needs no declarations, and the declaring prototype was never shipped.
+The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 5 calls against 4 with 0.1.5. semantics_agent needs no declarations, and the declaring prototype was never shipped.
 
 Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
 

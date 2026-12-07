@@ -38,6 +38,10 @@ Plugin 0.1.6.
 - The plugin runs the 0.1.5 server from source; its skill says the above (no `connect` or `disconnect` needed, `appeared`, the line form, `expectGone`).
 - `benchmark/bench/mcp.mjs` takes `SEMANTICS_AGENT_MCP_CMD` to start another server, such as this repository's source, for a rerun of the `package` arm on unpublished code (spec P18); unset, it starts the published server as before.
 
+Benchmark of the 0.1.5 code (spec P18).
+
+- The `package` arm on this repository's 0.1.5 code, run from source (commit 2f4bb35), median of 3 on 2026-12-07: 5 calls, 78.1k tokens and $0.035, 3/3 correct, against 11 calls, 119.8k tokens and $0.049 for the published 0.1.4 on 2026-12-04 (n=3 each, different days; Sonnet through Claude Code). The 0.1.4 row stays in `benchmark/RESULTS.md`, marked with its date.
+
 Earlier, unreleased until now:
 
 Skill renamed (plugin 0.1.5).

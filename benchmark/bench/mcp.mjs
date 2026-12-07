@@ -1,5 +1,6 @@
 // spec: P12.1 — speak MCP over stdio to the published semantics_agent_mcp server
-// (`dart pub global activate semantics_agent_mcp 0.1.4`). One short-lived server per call:
+// (`dart pub global activate semantics_agent_mcp 0.1.4` for the 2026-12-04 runs; the
+// 2026-12-07 runs used 0.1.5 from source, P18.1). One short-lived server per call:
 // the server keeps its connection in memory, so each call connects first.
 // spec: P18.1 SEMANTICS_AGENT_MCP_CMD, split on spaces, starts another server, like the
 // local source: "/abs/path/to/scripts/semantics-agent-mcp.sh".

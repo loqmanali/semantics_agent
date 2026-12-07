@@ -12,6 +12,8 @@ P16 `pickable()` (in `match.dart`) finds an item by exact label, else the one ne
 
 P17 `expectGone`: passes when nothing matches the ref after every list on screen was scrolled to its ends; fails naming what matched (`"X" is on screen: Section > Show menu (X).`) or when the scroll limit was hit. `allow` is asked as for `expect`, with the ref as written. The scroll loop moved from `_find` to `_search`, which both use; the failure texts moved to `report.dart`.
 
+P18 Benchmark (`package` arm of the repository's benchmark, this code run from source), median of 3 on 2026-12-07: 5 calls, 78.1k tokens and $0.035, 3/3 correct, against 11 calls, 119.8k tokens and $0.049 for the published 0.1.4 on 2026-12-04 (n=3 each, different days; Sonnet through Claude Code).
+
 ## 0.1.4
 
 P8.1 The settle wait calls `scheduleForcedFrame()` when `SchedulerBinding.framesEnabled` is false, instead of `scheduleFrame()` (a no-op then), so a hidden window no longer stalls each wait for 3 s. Test: a hidden window settles in under 1 s.

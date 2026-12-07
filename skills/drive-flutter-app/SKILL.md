@@ -14,7 +14,14 @@ Tools (MCP server `semantics-agent`): `snapshot`, `act`, `query`, `connect`. The
 
 ## App setup (once per app)
 
-Add the dependency (not published; use git or a path):
+Add the dependency from pub.dev (`flutter pub add semantics_agent`):
+
+```yaml
+dependencies:
+  semantics_agent: ^0.1.5
+```
+
+Or from git (or a `path:` to a local checkout):
 
 ```yaml
 dependencies:

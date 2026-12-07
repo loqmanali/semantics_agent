@@ -18,9 +18,9 @@ Per run: tool calls, characters the tool returned, seconds, tokens, cost, and wh
 | `tapir` | Semantics tree, one tap per call | [`tapir`](https://pub.dev/packages/tapir) 1.1.0, third party |
 | `bridge` | Upper bound, not a tool: hand-written declarations of the screen's state and actions, batched `act` | `bench_app/lib/bridge/`, written for this screen |
 | `semantics` | The prototype the package was ported from: generic layer derived from the semantics tree, batched `act`, no declarations | `bench_app/lib/semantics_bridge/` |
-| `package` | The published [`semantics_agent`](https://pub.dev/packages/semantics_agent) 0.1.4 (`SemanticsAgent.install()`) driven through the published [`semantics_agent_mcp`](https://pub.dev/packages/semantics_agent_mcp) 0.1.4 | pub.dev; `bench/mcp.mjs` |
+| `package` | [`semantics_agent`](https://pub.dev/packages/semantics_agent) (`SemanticsAgent.install()`) driven through [`semantics_agent_mcp`](https://pub.dev/packages/semantics_agent_mcp): the published 0.1.4 on 2026-12-04; the 0.1.5 code from source on 2026-12-07 (`SEMANTICS_AGENT_MCP_CMD` and a `pubspec_overrides.yaml`, below) | pub.dev or this repository; `bench/mcp.mjs` |
 
-The `semantics` arm is the **prototype this package was ported from**, measured on 2026-12-01. The `package` arm (2026-12-04) is the published package itself: the app calls `SemanticsAgent.install()`, and `tool.mjs` starts the published `semantics_agent_mcp` server (`dart pub global activate semantics_agent_mcp 0.1.4`) over MCP stdio, connects it to the app's address and calls the tool the model asked for. The model sees that server's own `tools/list` and reads the package's own text. Results are medians of 3 runs per arm, on one screen, with one model; `package` and `tapir` were run the same day.
+The `semantics` arm is the **prototype this package was ported from**, measured on 2026-12-01. The `package` arm is the package itself: the app calls `SemanticsAgent.install()`, and `tool.mjs` starts the `semantics_agent_mcp` server over MCP stdio (the published 0.1.4 on 2026-12-04, `dart pub global activate semantics_agent_mcp 0.1.4`; the 0.1.5 code from source on 2026-12-07), connects it to the app's address and calls the tool the model asked for. The model sees that server's own `tools/list` and reads the package's own text. Results are medians of 3 runs per arm, on one screen, with one model; `package` and `tapir` were run the same day (2026-12-04).
 
 ## Third-party tools
 
@@ -31,7 +31,9 @@ Nothing from marionette or tapir is vendored. Both are fetched from pub.dev at p
 
 ## Rerun it
 
-Prerequisites: macOS, Flutter on `PATH`, `dart pub global activate semantics_agent_mcp 0.1.4` (for the `package` arm), Node 22 or newer (global `WebSocket`, `import.meta.dirname`), the `claude` CLI logged in. Set `CLAUDE_BIN` if it is not on `PATH` as `claude`.
+Prerequisites: macOS, Flutter on `PATH`, Node 22 or newer (global `WebSocket`, `import.meta.dirname`), the `claude` CLI logged in. Set `CLAUDE_BIN` if it is not on `PATH` as `claude`.
+
+The `package` arm needs the server. `dart pub global activate semantics_agent_mcp 0.1.4` reproduces the 2026-12-04 row with the app as committed (its `pubspec.lock` holds `semantics_agent` 0.1.4). `dart pub global activate semantics_agent_mcp 0.1.5` needs the app on 0.1.5 too (the override below); that is the code the 2026-12-07 row ran from source.
 
 To run the `package` arm on this repository's code instead of pub.dev: set `SEMANTICS_AGENT_MCP_CMD` to the server command (split on spaces, so an absolute path without spaces), like `SEMANTICS_AGENT_MCP_CMD="$(cd ../.. && pwd)/scripts/semantics-agent-mcp.sh"` from `bench/`, which starts `packages/semantics_agent_mcp` from source.
 Give the app the local package with an uncommitted `bench_app/pubspec_overrides.yaml` (git-ignored) holding `dependency_overrides: {semantics_agent: {path: ../../packages/semantics_agent}}`, then rebuild it with `./build.sh package` (this rewrites `bench_app/pubspec.lock`; restore it afterwards).

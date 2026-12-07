@@ -10,6 +10,8 @@ P16 The `act` description says a path's sections may be named by their words in 
 
 P17 The `act` description names `expectGone` and says it does not switch tabs.
 
+P18 Benchmark (`package` arm of the repository's benchmark, this code run from source), median of 3 on 2026-12-07: 5 calls, 78.1k tokens and $0.035, 3/3 correct, against 11 calls, 119.8k tokens and $0.049 for the published 0.1.4 on 2026-12-04 (n=3 each, different days; Sonnet through Claude Code).
+
 ## 0.1.4
 
 Version bump only, to match `semantics_agent` (spec P8). No code change.

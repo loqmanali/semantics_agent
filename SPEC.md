@@ -1,6 +1,6 @@
 # semantics_agent: spec
 
-Last updated: 2026-12-01. Owner approved starting the package on 2026-12-01 ("لا، نبدأ الحزمة"). A product only if it works well. Working name, not checked for publication (`agent_bridge` is taken on pub.dev).
+Last updated: 2026-12-07. Owner approved starting the package on 2026-12-01 ("لا، نبدأ الحزمة"). A product only if it works well. Working name, not checked for publication (`agent_bridge` is taken on pub.dev).
 
 Evidence: [benchmark results](benchmark/RESULTS.md). A generic layer derived from the semantics tree, with batched actions, drove a test screen in 8 calls / $0.052 against 36 calls / $0.140 for the best existing tool, with no change to the app. The prototype is `benchmark/bench_app/lib/semantics_bridge/`.
 
@@ -158,6 +158,8 @@ In most benchmark runs on 2026-12-07 the agent checked that a removed member was
 - P18.1 The `package` arm (P12.1) runs 3 times against this repository's code, not the published 0.1.4: the app takes `packages/semantics_agent` through an uncommitted, git-ignored `bench_app/pubspec_overrides.yaml`, and `bench/mcp.mjs` starts `packages/semantics_agent_mcp` from source through `SEMANTICS_AGENT_MCP_CMD` (unset, it starts the published server as before). Same task, system prompt and rules as P12.
 - P18.2 The harness still connects with the app's uri before every tool, so the auto-connect of P13.2 does not show in these numbers, and nothing calls `disconnect`.
 - P18.3 RESULTS.md gets the row with n, date, model and the commit it ran, next to the 2026-12-04 published-package row, which stays, and says what differs from those runs. Raw logs stay out of the repository.
+- P18.4 The root README (table, ledger cards, caption), the benchmark README, the skill, the package READMEs and the CHANGELOGs show 0.1.5 and the 2026-12-07 numbers, with n, date and model; tapir is rerun 3 times the same day so the headline stays same-day (owner approved 2026-12-07). Older rows stay, marked with their date.
+- P18.5 Both packages are published to pub.dev as 0.1.5 after this pass (owner approved 2026-12-07, "انشر الإصدار الجديد").
 
 ## Not in this increment
 

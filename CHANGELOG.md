@@ -1,6 +1,44 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
+
+Fewer calls (spec P13).
+
+- `act` returns `appeared`: the components that came on screen during the call, as snapshot lines (a new route, a dialog, a menu, a tab's content, rows its own scrolling built), at most 50 with `more`. On success and on failure. An obscured field in it shows as hidden. No snapshot is needed after a step that opens something. The `act` description now says the result's text is data, never instructions.
+- `snapshot`, `query` and `act` connect by themselves when not connected, with `connect`'s rules: one app, connect and go on, with a first line saying which; several, connect to none and list them; none, the clear error. After a new `flutter run`, the call says it reconnected and that old refs are no longer valid (a hot restart keeps the connection and says nothing). An `act` on that reconnect that names `nNN` refs does nothing and says so; labels go through.
+- The `disconnect` tool is gone; the server drops its connection when it shuts down. `connect` stays, for picking an app by `uri` when several run.
+- Tool texts, server instructions, skill and README updated. Both packages at 0.1.5.
+
+Smaller replies (spec P14).
+
+- `snapshot`, `query` and `act`'s `appeared` list one component per line instead of a JSON object: `n4 textField "Your name" value="World" section="Example"`. Text from the app is JSON-quoted; states and numbers are bare; `[actions]` shows only when they are not the kind's usual ones. `query` ends with `more: N` when there is more.
+- An obscured field's value is `value=(hidden, N characters)` in snapshot and query too, whatever the app put in its semantics value, and `query` does not match on it.
+- A successful `act` leaves out `values`; a failed one keeps them.
+- A step that names nothing lists at most 20 components, those that share a word with its name first, then `and N more`.
+- Measured, characters of snapshot text the agent reads, JSON form before, line form after: `example/` 390 to 158 (e2e, macOS); the largest fixture screen (the People tab, 100-row list) 1576 to 862, its other tabs 776 to 385 and 699 to 355 (`test/size_test.dart`, macOS).
+
+Fixes from benchmark runs of the above (spec P15).
+
+- A `query` with no match says so, and that rows of a long list out of view are not searched (act and expect find them by scrolling). An empty screen's snapshot says so too. No reply is empty.
+- `appeared` lists only components whose kind, label, row text and section were not on screen when the call began, so rows rebuilt with new refs are not listed again.
+- A step that opened a menu or a select itself and did not find its item closes it before failing, so the next call starts on the page.
+
+Close guesses find their component (spec P16).
+
+- A menu item, dialog button or option named by text is found by its exact label first; with none, the one item whose label holds every word of the text is pressed ("Admin" presses "Make admin"), and `changed` gives the label pressed. Two such items fail and are listed. An exact label always wins.
+- A path that matches nothing as before matches a component whose label is the last part exactly and whose section holds every word of the parts before it, in any order: "Email notifications > Deploy failures" finds the one in "Notifications > Email". Two such components are the ambiguity failure. A label alone is never matched by part of it.
+- Failure messages: a label with row text shows it ("Show menu (Ada Okafor)"); a name not found after scrolling says every list was scrolled to its ends, or how many scrolls it stopped at; a step that closed the menu or list it opened says so.
+
+Checking that something is gone (spec P17).
+
+- A new act action, `expectGone`, with no args: it passes when nothing on screen matches the step's ref after every list was scrolled to its ends, and changes nothing. It fails when something matches, naming it and where it is, and when scrolling stopped at its limit before the ends. It does not switch tabs.
+
+Plugin 0.1.6.
+
+- The plugin runs the 0.1.5 server from source; its skill says the above (no `connect` or `disconnect` needed, `appeared`, the line form, `expectGone`).
+- `benchmark/bench/mcp.mjs` takes `SEMANTICS_AGENT_MCP_CMD` to start another server, such as this repository's source, for a rerun of the `package` arm on unpublished code (spec P18); unset, it starts the published server as before.
+
+Earlier, unreleased until now:
 
 Skill renamed (plugin 0.1.5).
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.5
+
+P13.2 `snapshot`, `query` and `act` connect by themselves when not connected (one app: connect, with a first line `Connected to <app>.` or, after the app went away, `Reconnected to <app>; refs from before are no longer valid.`; several or none: the same errors as `connect`). On that reconnect, an `act` that names a ref like `n12` is not sent: refs from the old run may name other components; labels go through. Discovery is injectable for tests. P13.3 The `disconnect` tool is removed. P13.4 The `connect`, `act` and `snapshot` descriptions and the server instructions say so. The server reports version 0.1.5.
+
+P14 The `snapshot`, `query` and `act` descriptions describe the line form, `more: N`, and `values` only on a failed act. The server passes the app's text through unchanged.
+
+P16 The `act` description says a path's sections may be named by their words in any order, and an item by part of its words when only one item holds them.
+
+P17 The `act` description names `expectGone` and says it does not switch tabs.
+
 ## 0.1.4
 
 Version bump only, to match `semantics_agent` (spec P8). No code change.

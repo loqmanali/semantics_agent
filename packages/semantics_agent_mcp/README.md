@@ -15,11 +15,10 @@ Add `-s user` to register it for every project. The `semantics_agent_mcp` comman
 
 | Tool | What it does |
 |---|---|
-| `connect` | Connects to a running app that called `install()`. With no address it finds the app by asking the Dart tooling daemons; one app connects, several are listed and none is picked. Or pass the VM service address `flutter run` prints. |
-| `snapshot` | Lists the components on screen: ref, kind, label, value or state, actions. |
+| `connect` | Picks an app by the VM service address `flutter run` prints, when several run, or switches to another. The other tools connect by themselves: they ask the Dart tooling daemons for apps that called `install()`; one app connects, several are listed and none is picked. |
+| `snapshot` | Lists the components on screen, one per line: ref, kind, "label", then fields like `value=` and `section=`, and actions only when not the kind's usual ones. |
 | `query` | Finds components by text. |
-| `act` | Runs a batch of steps in order and stops at the first failure: `setValue`, `setChecked`, `press`, `scrollUp`, `scrollDown`, `expect`. |
-| `disconnect` | Closes the connection. The app keeps running. |
+| `act` | Runs a batch of steps in order and stops at the first failure: `setValue`, `setChecked`, `press`, `scrollUp`, `scrollDown`, `expect`, `expectGone`. Returns what changed and what appeared, like a dialog or a new screen. |
 
 ## More
 

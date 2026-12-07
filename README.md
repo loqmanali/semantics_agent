@@ -38,7 +38,7 @@ Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
   </picture>
 </p>
 
-A Flutter app already describes itself to screen readers: a semantics tree of fields, switches and buttons, with labels and states. semantics_agent reads that tree and gives the agent a short list of what is on screen. The agent then sends one batched `act` call with every step it can plan (set a field, flip a switch, press a button, pick a menu item, scroll to find a row) and gets back what changed. `connect` finds the running app by asking the Dart Tooling Daemon, so you rarely need to paste an address.
+A Flutter app already describes itself to screen readers: a semantics tree of fields, switches and buttons, with labels and states. semantics_agent reads that tree and gives the agent a short list of what is on screen. The agent then sends one batched `act` call with every step it can plan (set a field, flip a switch, press a button, pick a menu item, scroll to find a row) and gets back what changed, including what appeared, like a dialog or a new screen. The first call finds the running app by asking the Dart Tooling Daemon, so you rarely need `connect` or an address.
 
 ## Install
 
@@ -75,15 +75,14 @@ Add `-s user` to register it for every project. `semantics_agent_mcp` (in `~/.pu
 
 ## Use
 
-Start the app with `flutter run` (or `flutter run --profile`) and ask your agent to check it. With no address, `connect` asks the Dart tooling daemons on this machine for running apps that called `install()`. One app: it connects and says which. Several: it connects to none and lists them, because `act` presses real buttons; call `connect` again with the address of the one you want. After a restart, connect again.
+Start the app with `flutter run` (or `flutter run --profile`) and ask your agent to check it. There is no connect step: `snapshot`, `query` and `act` ask the Dart tooling daemons on this machine for running apps that called `install()`. One app: they connect, say which, and go on. Several: they connect to none and list them, because `act` presses real buttons; call `connect` with the address of the one you want. When the app is started again (a new `flutter run`), the next call reconnects by itself and says that refs from before are no longer valid. After a hot restart, take a new snapshot.
 
 | Tool | What it does |
 |---|---|
-| `connect` | Connects to a running debug or profile app that called `install()`. Finds it by itself, or takes the VM service address that `flutter run` prints. |
-| `snapshot` | Lists the components on screen: ref, kind, label, row text, value or state, section and actions. |
+| `connect` | Picks an app by the VM service address `flutter run` prints, when several run, or switches to another. The other tools connect by themselves when one app runs. |
+| `snapshot` | Lists the components on screen, one per line: ref, kind, "label", then fields like `value=`, `section=`, `on=`, and actions only when not the kind's usual ones. |
 | `query` | Finds components by text, for when `act` could not find one or a section is long. |
-| `act` | Runs a batch of steps in order and stops at the first failure: `setValue`, `setChecked`, `press`, `scrollUp`, `scrollDown`, `expect`. Returns what changed and every field's value after. |
-| `disconnect` | Closes the connection. The app keeps running. |
+| `act` | Runs a batch of steps in order and stops at the first failure: `setValue`, `setChecked`, `press`, `scrollUp`, `scrollDown`, `expect`, `expectGone`. Returns what changed, what appeared, and every field's value when a step fails. |
 
 ## In a real app
 
@@ -99,9 +98,8 @@ On a production B2B app (not named here), an agent signed in and worked through 
 <details>
 <summary>What it cannot do</summary>
 
-- **Closed dropdowns and menus.** Their options are not in the tree until opened. `setValue` on a dropdown, and `press` with a menu-item text, open the control and pick by label; a wrong label fails and lists what is shown.
+- **Closed dropdowns and menus.** Their options are not in the tree until opened. `setValue` on a dropdown, and `press` with a menu-item text, open the control and pick by label; a wrong label fails, lists what is shown, and closes the control again.
 - **Unbuilt tabs and rows.** Only what is built exists. Another tab's content is invisible until the tab is pressed (a step), and rows of a long lazy list are found by scrolling during `act`, not listed.
-- **A failed menu step leaves the menu open.** The next `act` or `snapshot` sees it.
 - **Native OS dialogs.** Alerts drawn by the operating system are not in the semantics tree and cannot be seen or dismissed here.
 - **Mark a step as needing a person.** The app cannot say "ask the user first" other than by `allow` refusing.
 - **Tell an agent's change from a user's.** The app's own callbacks run the same either way.

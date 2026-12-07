@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.5
+
+P13.1 `act` returns `appeared`, the entries that were not on screen when the call began (snapshot form, at most 50, `more` for the rest), on success and on failure, and only when something appeared. An obscured field in it shows `(hidden, N characters)`. The diff, values and hidden-text helpers moved from `bridge.dart` to `report.dart`; behaviour unchanged.
+
+P14 Smaller replies. `snapshot()` and `query()` return text, one line per component (`line()` in `report.dart`; `Entry.toJson` is gone), and `appeared` holds the same lines. The extension passes that text through as it is; act and errors stay JSON. An obscured value is `value=(hidden, N characters)` everywhere and is not searched by `query`. A successful act has no `values`. A step that names nothing lists at most 20 names, those sharing a word with it first (any script), then `and N more`. Snapshot size: example 390 to 158 characters, largest fixture screen 1576 to 862.
+
+P15 A query with no match, and an empty snapshot, say so in words. `appeared` compares by identity (`kind|label|row|section`), not ref. A press with an item or a combobox setValue that misses its item closes the menu or list it opened (dismiss / collapse) before failing; `canDo`, `nameOf` and `match` moved to `match.dart`.
+
+P16 `pickable()` (in `match.dart`) finds an item by exact label, else the one new item whose label holds every word of the text; `changed` is the label pressed. `match()` has a last tier for paths: label exact, section words in any order. `wordsOf()` is the one word splitter (any script). `onScreen()` shows a label's row text, `Show menu (Ada Okafor)`; a failed search says whether every list was scrolled to its ends; a closed menu or list is named in the message.
+
+P17 `expectGone`: passes when nothing matches the ref after every list on screen was scrolled to its ends; fails naming what matched (`"X" is on screen: Section > Show menu (X).`) or when the scroll limit was hit. `allow` is asked as for `expect`, with the ref as written. The scroll loop moved from `_find` to `_search`, which both use; the failure texts moved to `report.dart`.
+
 ## 0.1.4
 
 P8.1 The settle wait calls `scheduleForcedFrame()` when `SchedulerBinding.framesEnabled` is false, instead of `scheduleFrame()` (a no-op then), so a hidden window no longer stalls each wait for 3 s. Test: a hidden window settles in under 1 s.

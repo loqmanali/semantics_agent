@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 
+import 'match.dart';
 import 'reader.dart';
 import 'report.dart';
 
@@ -105,7 +106,7 @@ class SemanticsBridge {
   /// spec: P14.1 one line per component.
   Future<String> snapshot() async {
     await _settle();
-    return read().map(line).join('\n');
+    return snapshotText(read());
   }
 
   bool _words(String hay, String needle) =>
@@ -141,10 +142,7 @@ class SemanticsBridge {
           )
           .toList();
     }
-    final from = (input['from'] as int?) ?? 0;
-    final page = found.skip(from).take(50).toList();
-    final more = found.length - from - page.length;
-    return [...page.map(line), if (more > 0) 'more: $more'].join('\n');
+    return queryText(found, (input['from'] as int?) ?? 0);
   }
 
   // ---- act ----
@@ -156,52 +154,11 @@ class SemanticsBridge {
     return next;
   }
 
-  bool _canDo(Entry e, String action) => switch (action) {
-    'setValue' ||
-    'clear' ||
-    'setChecked' ||
-    'press' ||
-    'increase' ||
-    'decrease' ||
-    'scrollUp' ||
-    'scrollDown' ||
-    'dismiss' => e.actions.contains(action),
-    _ => true, // expect
-  };
-
-  String _name(Entry e) => [
-    if (e.view != null) 'view ${e.view}: ',
-    if (e.section.isNotEmpty) '${e.section.join(' > ')} > ',
-    e.label.isEmpty ? e.row.join(' | ') : e.label,
-  ].join();
-
-  /// Entries matching [ref]: by ref, by path ("Section > Label"), label, row text, or kind.
-  List<Entry> _match(List<Entry> all, String ref, String action) {
-    final r = ref.trim().toLowerCase();
-    final tiers = <bool Function(Entry)>[
-      (e) => e.ref == r,
-      (e) {
-        if (e.label.isEmpty) return false;
-        final full = e.path.toLowerCase();
-        return full == r || full.endsWith(' > $r');
-      },
-      (e) => e.label.toLowerCase() == r,
-      (e) => e.row.any((l) => l.toLowerCase() == r),
-      (e) => e.kind.toLowerCase() == r,
-    ];
-    for (final t in tiers) {
-      final hit = all.where(t).toList();
-      final doable = hit.where((e) => _canDo(e, action)).toList();
-      if (doable.isNotEmpty) return doable;
-    }
-    return const [];
-  }
-
   /// Finds the one entry [ref] names, scrolling lists to build more of them
   /// when it isn't built yet (only what is built exists in the tree).
   Future<Entry> _find(String ref, String action) async {
     var all = read();
-    var hit = _match(all, ref, action);
+    var hit = match(all, ref, action);
     if (hit.isEmpty) {
       var scrolls = 0;
       for (final dir in ['scrollUp', 'scrollDown']) {
@@ -228,7 +185,7 @@ class SemanticsBridge {
             );
             await _settle();
             all = read();
-            hit = _match(all, ref, action);
+            hit = match(all, ref, action);
             final now = all.where((e) => e.id == id).firstOrNull;
             if (now == null ||
                 now.scrollPos == before ||
@@ -247,7 +204,7 @@ class SemanticsBridge {
     }
     if (hit.length > 1) {
       throw _Failure(
-        '"$ref" is ambiguous: ${hit.map(_name).join(', ')}. Name it with its section, like "${_name(hit.first)}".',
+        '"$ref" is ambiguous: ${hit.map(nameOf).join(', ')}. Name it with its section, like "${nameOf(hit.first)}".',
       );
     }
     return hit.single;
@@ -279,20 +236,51 @@ class SemanticsBridge {
       );
     }
     if (cands.length > 1) {
-      throw _Failure('"$text" is ambiguous: ${cands.map(_name).join(', ')}.');
+      throw _Failure('"$text" is ambiguous: ${cands.map(nameOf).join(', ')}.');
     }
     _perform(cands.single.id, SemanticsAction.tap);
     await _settle();
   }
 
+  /// spec: P15.3 runs [pick] after [opener] opened a menu, a select or a
+  /// dialog; when it fails, closes what it opened (the select collapsed, or
+  /// the new menu or its barrier dismissed) so the next call begins on the
+  /// page, and says so when nothing closed it.
+  Future<void> _closeOnFail(
+    Future<void> Function() pick,
+    Set<int> before,
+    Entry opener,
+  ) async {
+    try {
+      await pick();
+    } on _Failure catch (f) {
+      bool isOpen(Entry x) => x.id == opener.id
+          ? x.state['open'] == true
+          : !before.contains(x.id) && (x.kind == 'menu' || x.kind == 'dialog');
+      final now = read();
+      final out = now.where(
+        (x) => !before.contains(x.id) && x.can(SemanticsAction.dismiss),
+      );
+      if (now.any((x) => x.id == opener.id && isOpen(x))) {
+        _perform(opener.id, SemanticsAction.collapse);
+      } else if (out.firstOrNull case final x?) {
+        _perform(x.id, SemanticsAction.dismiss);
+      }
+      await _settle();
+      if (!read().any(isOpen)) rethrow;
+      final what = opener.kind == 'combobox' ? 'list' : 'menu';
+      throw _Failure('${f.message} The $what is still open.');
+    }
+  }
+
   Future<Map<String, Object?>> _act(Map<String, Object?> input) async {
     final steps = (input['steps'] as List?) ?? const [];
     final report = <Map<String, Object?>>[];
-    Set<int>? start; // spec: P13.1 what was on screen when the call began
+    Set<String>? start; // spec: P13.1, P15.2 what was on screen at the start
     for (var i = 0; i < steps.length; i++) {
       try {
         await _settle();
-        start ??= {for (final x in read()) x.id};
+        start ??= {for (final x in read()) identity(x)};
         final step = (steps[i] as Map).cast<String, Object?>();
         final action = '${step['action']}';
         final args = ((step['args'] as List?) ?? const []).cast<Object?>();
@@ -371,7 +359,7 @@ class SemanticsBridge {
               : SemanticsAction.tap,
         );
         await _settle();
-        await _pick(v, before, null);
+        await _closeOnFail(() => _pick(v, before, null), before, e);
         return v;
       case 'setChecked':
         if (arg is! bool) throw _Failure('setChecked takes true or false.');
@@ -396,7 +384,9 @@ class SemanticsBridge {
         }
         _perform(e.id, SemanticsAction.tap);
         await _settle();
-        if (arg != null) await _pick('$arg', before, null);
+        if (arg != null) {
+          await _closeOnFail(() => _pick('$arg', before, null), before, e);
+        }
         return arg;
       case 'increase' || 'decrease' || 'dismiss' || 'scrollUp' || 'scrollDown':
         _perform(

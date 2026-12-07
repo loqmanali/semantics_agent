@@ -73,9 +73,13 @@ void main() {
     final now = [
       for (var i = 0; i < 60; i++) Entry(id: i, kind: 'text')..label = 'r$i',
     ];
-    expect(appeared({0, 1, 2}, now)['more'], 7);
-    expect(appeared({0, 1, 2}, now)['appeared'], hasLength(50));
-    expect(appeared({for (final e in now) e.id}, now), isEmpty);
+    final first3 = {for (final e in now.take(3)) identity(e)};
+    expect(appeared(first3, now)['more'], 7);
+    expect(appeared(first3, now)['appeared'], hasLength(50));
+    expect(appeared({for (final e in now) identity(e)}, now), isEmpty);
+    // spec: P15.2 the same component under a new id is not new.
+    final rebuilt = Entry(id: 1000, kind: 'text')..label = 'r0';
+    expect(appeared({identity(now.first)}, [rebuilt]), isEmpty);
     expect(appeared(null, now), isEmpty);
 
     final secret = Entry(id: 99, kind: 'textField')

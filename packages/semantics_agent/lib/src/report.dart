@@ -110,17 +110,40 @@ String line(Entry e) {
   ].join(' ');
 }
 
-/// spec: P13.1 the entries of [now] that were not on screen at [start], as
-/// snapshot lines: at most 50, with `more` counting the rest. Nothing when
-/// nothing appeared, or when the call never read the screen ([start] null).
-Map<String, Object?> appeared(Set<int>? start, List<Entry> now) {
+/// spec: P15.2 what makes a component the same one after a rebuild: Flutter
+/// gives rebuilt nodes new ids, so the ref is not it, nor value or state.
+String identity(Entry e) => '${e.kind}|${e.label}|${e.row}|${e.section}';
+
+/// spec: P13.1, P15.2 the entries of [now] whose identity was not on screen
+/// at [start], as snapshot lines: at most 50, with `more` counting the rest.
+/// Nothing when nothing appeared, or when the call never read the screen
+/// ([start] null).
+Map<String, Object?> appeared(Set<String>? start, List<Entry> now) {
   if (start == null) return const {};
-  final fresh = now.where((e) => !start.contains(e.id)).toList();
+  final fresh = now.where((e) => !start.contains(identity(e))).toList();
   if (fresh.isEmpty) return const {};
   return {
     'appeared': [for (final e in fresh.take(50)) line(e)],
     if (fresh.length > 50) 'more': fresh.length - 50,
   };
+}
+
+/// spec: P14.1, P15.1 a snapshot's text; never empty.
+String snapshotText(List<Entry> all) =>
+    all.isEmpty ? 'Nothing on screen.' : all.map(line).join('\n');
+
+/// spec: P14.1, P15.1 a query's text: up to 50 of [found] from [from], then
+/// `more: N`; never empty, and a miss says what was searched.
+String queryText(List<Entry> found, int from) {
+  if (found.isEmpty) {
+    return 'No match among what is built on the screen now. Rows of a long '
+        'list scrolled out of view are not searched; act and expect find '
+        'them by scrolling.';
+  }
+  final page = found.skip(from).take(50).toList();
+  if (page.isEmpty) return 'Nothing from $from on: ${found.length} matched.';
+  final more = found.length - from - page.length;
+  return [...page.map(line), if (more > 0) 'more: $more'].join('\n');
 }
 
 // Words in any script: split on what is neither a letter nor a digit.

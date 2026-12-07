@@ -59,7 +59,7 @@ void main() {
         false,
         false,
       ]);
-      expect(await b.query({'text': 'Person 0'}), isEmpty);
+      expect(await b.query({'text': 'Person 0'}), startsWith('No match'));
       await b.act({
         'steps': [step('People', 'press')],
       });
@@ -112,7 +112,7 @@ void main() {
         final list = rows(await b.snapshot())
             .firstWhere((c) => c['kind'] == 'list');
         expect(list['total'], 100);
-        expect(await b.query({'text': 'Person 80'}), isEmpty);
+        expect(await b.query({'text': 'Person 80'}), startsWith('No match'));
 
         final out = await b.act({
           'steps': [

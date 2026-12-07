@@ -82,7 +82,7 @@ void main() {
       final snap = await b.snapshot();
       expect(snap, contains('textField "Pin" value=(hidden, 10 characters)'));
       expect(snap, isNot(contains('raw-secret')));
-      expect(await b.query({'text': 'raw'}), isEmpty);
+      expect(await b.query({'text': 'raw'}), startsWith('No match'));
       final q = await b.query({'text': 'Pin'});
       expect(rows(q).single['value'], '(hidden, 10 characters)');
       expect(q, isNot(contains('raw-secret')));

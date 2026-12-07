@@ -1,11 +1,12 @@
 # Benchmark results
 
-Last updated: 2026-12-04. Method and rerun instructions: [README.md](README.md). Raw logs are not published; a rerun writes them to `bench/runs/<arm>/<n>/` and `node bench/results.mjs` prints the table.
+Last updated: 2026-12-07. Method and rerun instructions: [README.md](README.md). Raw logs are not published; a rerun writes them to `bench/runs/<arm>/<n>/` and `node bench/results.mjs` prints the table.
 
 Model: `claude-sonnet-5-5` (the 2026-12-04 runs; read from the run logs) through Claude Code, same task and system prompt, one command tool, macOS debug build. Runs 2-4 per arm on the fixed build; run 1 was a pilot on a build with a dropdown bug and is excluded.
 
 | Arm | Date | Calls (incl. done) | Text read | Seconds | Tokens | Cost | Correct |
 |---|---|---|---|---|---|---|---|
+| **package: this repository's 0.1.5 code (P13-P17, commit 2f4bb35), from source** | 2026-12-07 | 5 | 3.6k | 32 | 78.1k | $0.035 | 3/3 |
 | **package: published `semantics_agent` 0.1.4 + `semantics_agent_mcp` 0.1.4** | 2026-12-04 | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
 | tapir 1.1.0 (semantics tree, taps), rerun | 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
 | marionette 0.7.0 (widget tree, taps, screenshots) | 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
@@ -17,7 +18,11 @@ Medians of 3. The 2026-12-01 study: 15 runs, about $1.93. The 2026-12-04 runs (p
 
 2026-12-04 runs, one by one (calls, text read, seconds, tokens, cost): package 13 / 5.5k / 43 / 161.1k / $0.098; 11 / 6.2k / 41 / 115.6k / $0.049; 9 / 4.7k / 35 / 119.8k / $0.049. tapir 32 / 14.0k / 107 / 480.5k / $0.164; 32 / 11.8k / 81 / 477.5k / $0.130; 28 / 12.6k / 67 / 397.8k / $0.116. All six saved correctly.
 
+2026-12-07 runs (P18, package code 0.1.5 from source, $0.145 in all), one by one: 5 / 3.6k / 30 / 77.9k / $0.075; 5 / 3.6k / 32 / 78.1k / $0.035; 6 / 3.0k / 38 / 90.5k / $0.035. All three saved correctly, with no failed step.
+
 ## Reading
+
+The 0.1.5 code (P13-P17: what appeared is listed after each act, one line per component, close guesses, `expectGone`) took the same task in 5 calls instead of 11, 78.1k tokens instead of 119.8k (35% fewer) and $0.035 instead of $0.049 (29% less), all runs correct, on a different day from the 0.1.4 runs (n=3). Run 1 cost twice the others with about the same tokens. The harness still connects before every tool (P18.2), so the auto-connect of P13.2 is not in these numbers. Tapir was not rerun on 2026-12-07.
 
 The published package, with zero app changes beyond one install line, used 4.0x fewer tokens (119.8k against 477.5k) and cost 2.7x less ($0.049 against $0.130) than the best existing tool (tapir) on the same day, with 11 calls against 32 and all runs correct. The prototype's ratios on 2026-12-01 were 4.6x on tokens and 2.7x on cost, so the cost ratio held and the token ratio is lower (tapir used fewer tokens on 2026-12-04 than on 2026-12-01, 477.5k against 525.3k). The package is slightly worse than its prototype in absolute terms: median 11 calls against 8, 119.8k tokens against 115.1k, $0.049 against $0.052 (different days, n=3; package run 1 alone took 13 calls and $0.098 after a wrong menu label). Hand declarations (the upper bound) would add a further 1.6x on tokens, measured 2026-12-01 only. What the generic layer cannot do: show options of a closed dropdown or menu, reach unbuilt tabs or rows without acting, mark a step as needing a person, or tag changes as agent-made (the app's callbacks cannot tell an agent from a user). Suggested package shape: semantics by default, optional declarations where those matter.
 

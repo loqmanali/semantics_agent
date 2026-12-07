@@ -3,6 +3,7 @@
 // appeared during an act, and what is on screen when a step names nothing.
 import 'dart:convert';
 
+import 'match.dart';
 import 'reader.dart';
 
 // spec: P5.3 the one form an obscured field's text takes outside the app.
@@ -146,25 +147,23 @@ String queryText(List<Entry> found, int from) {
   return [...page.map(line), if (more > 0) 'more: $more'].join('\n');
 }
 
-// Words in any script: split on what is neither a letter nor a digit.
-Set<String> _wordsOf(String s) => s
-    .toLowerCase()
-    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-    .where((w) => w.isNotEmpty)
-    .toSet();
-
 /// spec: P14.4 what is on screen, for a step that named nothing: those that
 /// share a word with [ref] (in their label or row) first, at most 20, then
-/// "and N more".
+/// "and N more". A label with row text shows it too, "Show menu (Ada)", so
+/// one generic label on many rows tells them apart (spec: P16.3).
 String onScreen(String ref, List<Entry> all) {
-  final words = _wordsOf(ref);
+  final words = wordsOf(ref);
   bool shares(Entry e) =>
-      [e.label, ...e.row].any((s) => _wordsOf(s).any(words.contains));
+      [e.label, ...e.row].any((s) => wordsOf(s).any(words.contains));
   final shown = all.where((e) => e.kind != 'list').toList();
   final ordered = [...shown.where(shares), ...shown.where((e) => !shares(e))];
   return [
     for (final e in ordered.take(20))
-      e.label.isEmpty ? (e.row.isEmpty ? e.kind : e.row.first) : e.label,
+      e.label.isEmpty
+          ? (e.row.isEmpty ? e.kind : e.row.first)
+          : e.row.isEmpty
+          ? e.label
+          : '${e.label} (${e.row.first})',
     if (ordered.length > 20) 'and ${ordered.length - 20} more',
   ].join(', ');
 }

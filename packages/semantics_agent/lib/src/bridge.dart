@@ -159,8 +159,8 @@ class SemanticsBridge {
   Future<Entry> _find(String ref, String action) async {
     var all = read();
     var hit = match(all, ref, action);
+    var scrolls = 0, capped = false; // spec: P16.3 say how far it looked
     if (hit.isEmpty) {
-      var scrolls = 0;
       for (final dir in ['scrollUp', 'scrollDown']) {
         // scrollUp reveals what is after, scrollDown what is before (Flutter's own words).
         final lists = all
@@ -192,6 +192,7 @@ class SemanticsBridge {
                 !now.actions.contains(dir)) {
               break;
             }
+            capped = capped || i == 39 || scrolls == 79;
           }
         }
         if (hit.isNotEmpty) break;
@@ -199,7 +200,11 @@ class SemanticsBridge {
     }
     if (hit.isEmpty) {
       throw _Failure(
-        'No component "$ref" that can $action. On screen: ${onScreen(ref, all)}.',
+        'No component "$ref" that can $action. On screen: ${onScreen(ref, all)}.${scrolls == 0
+            ? ''
+            : capped
+            ? ' Lists were scrolled $scrolls times, not to their ends.'
+            : ' Every list on screen was scrolled to its ends: it is not on this screen.'}',
       );
     }
     if (hit.length > 1) {
@@ -216,20 +221,10 @@ class SemanticsBridge {
     owner.performAction(id, a, args);
   }
 
-  /// Presses [text] among what is now shown inside [scope] (an entry), or what
-  /// newly appeared since [before].
-  Future<void> _pick(String text, Set<int> before, Entry? scope) async {
+  /// Presses the item [text] names (see [pickable]) and returns its label.
+  Future<String> _pick(String text, Set<int> before, Entry? scope) async {
     final all = read();
-    final t = text.toLowerCase();
-    var cands = all
-        .where((e) => e.actions.contains('press') && e.label.toLowerCase() == t)
-        .toList();
-    if (scope != null) {
-      cands = cands.where((e) => e.ancestors.contains(scope.id)).toList();
-    } else {
-      final fresh = cands.where((e) => !before.contains(e.id)).toList();
-      if (fresh.isNotEmpty) cands = fresh;
-    }
+    final cands = pickable(all, text, before, scope);
     if (cands.isEmpty) {
       throw _Failure(
         'Nothing to press labelled "$text". Shown: ${[for (final e in all.where((e) => e.actions.contains('press'))) e.label.isEmpty ? e.kind : e.label].join(', ')}.',
@@ -240,19 +235,20 @@ class SemanticsBridge {
     }
     _perform(cands.single.id, SemanticsAction.tap);
     await _settle();
+    return cands.single.label;
   }
 
   /// spec: P15.3 runs [pick] after [opener] opened a menu, a select or a
   /// dialog; when it fails, closes what it opened (the select collapsed, or
   /// the new menu or its barrier dismissed) so the next call begins on the
   /// page, and says so when nothing closed it.
-  Future<void> _closeOnFail(
-    Future<void> Function() pick,
+  Future<T> _closeOnFail<T>(
+    Future<T> Function() pick,
     Set<int> before,
     Entry opener,
   ) async {
     try {
-      await pick();
+      return await pick();
     } on _Failure catch (f) {
       bool isOpen(Entry x) => x.id == opener.id
           ? x.state['open'] == true
@@ -261,15 +257,18 @@ class SemanticsBridge {
       final out = now.where(
         (x) => !before.contains(x.id) && x.can(SemanticsAction.dismiss),
       );
-      if (now.any((x) => x.id == opener.id && isOpen(x))) {
-        _perform(opener.id, SemanticsAction.collapse);
-      } else if (out.firstOrNull case final x?) {
-        _perform(x.id, SemanticsAction.dismiss);
+      final closer = now.any((x) => x.id == opener.id && isOpen(x))
+          ? (opener.id, SemanticsAction.collapse)
+          : (out.firstOrNull?.id, SemanticsAction.dismiss);
+      if (closer.$1 case final id?) {
+        _perform(id, closer.$2);
+        await _settle();
+      } else if (!now.any(isOpen)) {
+        rethrow; // nothing it opened is there
       }
-      await _settle();
-      if (!read().any(isOpen)) rethrow;
       final what = opener.kind == 'combobox' ? 'list' : 'menu';
-      throw _Failure('${f.message} The $what is still open.');
+      final how = read().any(isOpen) ? 'is still open' : 'was closed';
+      throw _Failure('${f.message} The $what $how.'); // spec: P16.3
     }
   }
 
@@ -359,8 +358,7 @@ class SemanticsBridge {
               : SemanticsAction.tap,
         );
         await _settle();
-        await _closeOnFail(() => _pick(v, before, null), before, e);
-        return v;
+        return _closeOnFail(() => _pick(v, before, null), before, e);
       case 'setChecked':
         if (arg is! bool) throw _Failure('setChecked takes true or false.');
         final key = e.kind == 'switch' ? 'on' : 'checked';
@@ -379,15 +377,12 @@ class SemanticsBridge {
         final before = {for (final x in read()) x.id};
         if (e.kind == 'dialog' || e.kind == 'menu') {
           if (arg == null) throw _Failure('Press which button? Give its text.');
-          await _pick('$arg', before, e);
-          return arg;
+          return _pick('$arg', before, e);
         }
         _perform(e.id, SemanticsAction.tap);
         await _settle();
-        if (arg != null) {
-          await _closeOnFail(() => _pick('$arg', before, null), before, e);
-        }
-        return arg;
+        if (arg == null) return null;
+        return _closeOnFail(() => _pick('$arg', before, null), before, e);
       case 'increase' || 'decrease' || 'dismiss' || 'scrollUp' || 'scrollDown':
         _perform(
           e.id,

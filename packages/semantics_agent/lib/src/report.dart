@@ -167,3 +167,29 @@ String onScreen(String ref, List<Entry> all) {
     if (ordered.length > 20) 'and ${ordered.length - 20} more',
   ].join(', ');
 }
+
+/// spec: P16.3 a step's name that nothing on screen holds, with how far the
+/// lists were searched.
+String notFound(
+  String ref,
+  String action,
+  List<Entry> all,
+  int scrolls,
+  bool capped,
+) =>
+    'No component "$ref" that can $action. On screen: ${onScreen(ref, all)}.'
+    '${scrolls == 0
+        ? ''
+        : capped
+        ? ' Lists were scrolled $scrolls times, not to their ends.'
+        : ' Every list on screen was scrolled to its ends: it is not on this screen.'}';
+
+/// spec: P17.1 what an expectGone found: each one with where it is and, for
+/// a generic label, its row text (as in [onScreen]).
+String stillThere(String ref, List<Entry> hit) =>
+    '"$ref" is on screen: ${[for (final e in hit) e.label.isNotEmpty && e.row.isNotEmpty ? '${nameOf(e)} (${e.row.first})' : nameOf(e)].join(', ')}.';
+
+/// spec: P17.1 an expectGone that stopped scrolling before the lists' ends.
+String notProven(String ref, int scrolls) =>
+    'Lists were scrolled $scrolls times without reaching their ends, so "$ref" '
+    'is not proven gone.';

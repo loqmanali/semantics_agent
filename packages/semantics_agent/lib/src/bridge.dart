@@ -154,58 +154,49 @@ class SemanticsBridge {
     return next;
   }
 
+  /// The entries [ref] names (see [match]), scrolling every list on screen
+  /// to build more rows until one matches; with how many scrolls it took and
+  /// whether it stopped at its limit before the lists' ends (spec: P16.3).
+  Future<({List<Entry> hit, List<Entry> all, int scrolls, bool capped})>
+  _search(String ref, String action) async {
+    var all = read();
+    var hit = match(all, ref, action);
+    var scrolls = 0, capped = false;
+    for (final dir in ['scrollUp', 'scrollDown']) {
+      if (hit.isNotEmpty) break;
+      // scrollUp reveals what is after, scrollDown what is before (Flutter's own words).
+      final lists = all.where((e) => e.actions.contains(dir)).map((e) => e.id);
+      for (final id in lists.toList()) {
+        for (var i = 0; i < 40 && scrolls < 80 && hit.isEmpty; i++, scrolls++) {
+          final before = read().where((e) => e.id == id).firstOrNull?.scrollPos;
+          _perform(
+            id,
+            dir == 'scrollUp'
+                ? SemanticsAction.scrollUp
+                : SemanticsAction.scrollDown,
+          );
+          await _settle();
+          all = read();
+          hit = match(all, ref, action);
+          final now = all.where((e) => e.id == id).firstOrNull;
+          if (now == null ||
+              now.scrollPos == before ||
+              !now.actions.contains(dir)) {
+            break;
+          }
+          capped = capped || i == 39 || scrolls == 79;
+        }
+      }
+    }
+    return (hit: hit, all: all, scrolls: scrolls, capped: capped);
+  }
+
   /// Finds the one entry [ref] names, scrolling lists to build more of them
   /// when it isn't built yet (only what is built exists in the tree).
   Future<Entry> _find(String ref, String action) async {
-    var all = read();
-    var hit = match(all, ref, action);
-    var scrolls = 0, capped = false; // spec: P16.3 say how far it looked
+    final (:hit, :all, :scrolls, :capped) = await _search(ref, action);
     if (hit.isEmpty) {
-      for (final dir in ['scrollUp', 'scrollDown']) {
-        // scrollUp reveals what is after, scrollDown what is before (Flutter's own words).
-        final lists = all
-            .where((e) => e.actions.contains(dir))
-            .map((e) => e.id)
-            .toList();
-        for (final id in lists) {
-          for (
-            var i = 0;
-            i < 40 && scrolls < 80 && hit.isEmpty;
-            i++, scrolls++
-          ) {
-            final before = read()
-                .where((e) => e.id == id)
-                .firstOrNull
-                ?.scrollPos;
-            _perform(
-              id,
-              dir == 'scrollUp'
-                  ? SemanticsAction.scrollUp
-                  : SemanticsAction.scrollDown,
-            );
-            await _settle();
-            all = read();
-            hit = match(all, ref, action);
-            final now = all.where((e) => e.id == id).firstOrNull;
-            if (now == null ||
-                now.scrollPos == before ||
-                !now.actions.contains(dir)) {
-              break;
-            }
-            capped = capped || i == 39 || scrolls == 79;
-          }
-        }
-        if (hit.isNotEmpty) break;
-      }
-    }
-    if (hit.isEmpty) {
-      throw _Failure(
-        'No component "$ref" that can $action. On screen: ${onScreen(ref, all)}.${scrolls == 0
-            ? ''
-            : capped
-            ? ' Lists were scrolled $scrolls times, not to their ends.'
-            : ' Every list on screen was scrolled to its ends: it is not on this screen.'}',
-      );
+      throw _Failure(notFound(ref, action, all, scrolls, capped));
     }
     if (hit.length > 1) {
       throw _Failure(
@@ -213,6 +204,19 @@ class SemanticsBridge {
       );
     }
     return hit.single;
+  }
+
+  /// spec: P17.1 passes when nothing matches [ref] after every list on
+  /// screen was scrolled to its ends; `allow` is asked, as for expect, with
+  /// the ref as written (no component was found).
+  Future<void> _gone(String ref) async {
+    final (:hit, :all, :scrolls, :capped) = await _search(ref, 'expectGone');
+    if (hit.isNotEmpty) throw _Failure(stillThere(ref, hit));
+    if (capped) throw _Failure(notProven(ref, scrolls));
+    if (allow != null &&
+        !await allow!(AgentAction(ref, '', null, 'expectGone', const []))) {
+      throw _Failure('The app refused expectGone on $ref.');
+    }
   }
 
   void _perform(int id, SemanticsAction a, [Object? args]) {
@@ -283,6 +287,11 @@ class SemanticsBridge {
         final step = (steps[i] as Map).cast<String, Object?>();
         final action = '${step['action']}';
         final args = ((step['args'] as List?) ?? const []).cast<Object?>();
+        if (action == 'expectGone') {
+          await _gone('${step['ref']}');
+          report.add({'ref': '${step['ref']}', 'action': action, 'diff': []});
+          continue;
+        }
         final e = await _find('${step['ref']}', action);
         // spec: P5.3 an obscured field's text is not shown to `allow` either.
         final shown = e.state['obscured'] == true

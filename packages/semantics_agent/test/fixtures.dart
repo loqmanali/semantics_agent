@@ -113,25 +113,33 @@ class _People extends StatelessWidget {
   final Model model;
 
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    itemCount: 100,
-    itemBuilder: (context, i) {
-      final who = 'Person $i';
-      return ListTile(
-        title: Text(who),
-        subtitle: Text(model.admins.contains(who) ? 'Lead' : 'Guest'),
-        trailing: PopupMenuButton<String>(
-          onSelected: (a) => model.set(
-            () => a == 'lead' ? model.admins.add(who) : model.removed.add(who),
+  Widget build(BuildContext context) {
+    // A dropped person leaves the list. spec: P17.3
+    final people = [
+      for (var i = 0; i < 100; i++)
+        if (!model.removed.contains('Person $i')) 'Person $i',
+    ];
+    return ListView.builder(
+      itemCount: people.length,
+      itemBuilder: (context, i) {
+        final who = people[i];
+        return ListTile(
+          title: Text(who),
+          subtitle: Text(model.admins.contains(who) ? 'Lead' : 'Guest'),
+          trailing: PopupMenuButton<String>(
+            onSelected: (a) => model.set(
+              () =>
+                  a == 'lead' ? model.admins.add(who) : model.removed.add(who),
+            ),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'lead', child: Text('Make lead')),
+              PopupMenuItem(value: 'drop', child: Text('Drop')),
+            ],
           ),
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'lead', child: Text('Make lead')),
-            PopupMenuItem(value: 'drop', child: Text('Drop')),
-          ],
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
 class _Alerts extends StatelessWidget {

@@ -111,17 +111,23 @@ void main() {
       expect(hello, startsWith('Connected to '));
       expect(hello, contains(':$port/'));
     }
-    // The JSON is the last line; a first line, if any, says it connected.
-    final components =
-        (jsonDecode(textOf(snap).split('\n').last) as Map)['components']
-            as List;
-    for (final c in components) {
-      print('[e2e] snapshot: ${jsonEncode(c)}');
+    // spec: P14.5 the size of the snapshot text the agent reads, without the
+    // line that says it connected.
+    final body = textOf(snap)
+        .replaceFirst(RegExp(r'^(Re)?[Cc]onnected to [^\n]*\n'), '');
+    print('[e2e] snapshot size: ${body.length} characters');
+    // spec: P14.1 one plain line per component, not a JSON string.
+    final shown = body.split('\n');
+    for (final l in shown) {
+      print('[e2e] snapshot: $l');
     }
-    expect(
-      components.map((c) => (c as Map)['label']),
-      containsAll(['Your name', 'Loud', 'Tap me']),
-    );
+    for (final want in [
+      r'textField "Your name" value="World" section="Example"',
+      r'switch "Loud" section="Example" on=false',
+      r'button "Tap me" section="Example"',
+    ]) {
+      expect(shown, contains(matches('^n\\d+ ${RegExp.escape(want)}\$')));
+    }
 
     final act = await conn.callTool(
       CallToolRequest(
@@ -146,10 +152,11 @@ void main() {
     print('[e2e] act: ${textOf(act)}');
     final result = jsonDecode(textOf(act)) as Map;
     expect(result['ok'], true);
-    expect(
-      result['values'],
-      containsAll(['Example > Loud: true', 'Example > Your name: Agent']),
-    );
+    // spec: P14.3 no values on success; each step says what it changed.
+    expect(result.containsKey('values'), false);
+    final steps = (result['steps'] as List).cast<Map>();
+    expect(steps[0]['diff'], contains('Loud: true'));
+    expect(steps[1]['changed'], 'Agent');
 
     // P2.3: an app without the extension (here a bare Dart program).
     final bare = await Process.start(Platform.resolvedExecutable, [

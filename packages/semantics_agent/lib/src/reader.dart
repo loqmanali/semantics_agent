@@ -29,21 +29,6 @@ class Entry {
   String get ref => 'n$id';
   bool can(SemanticsAction a) => (bits & a.index) != 0;
   String get path => [...section, label].where((s) => s.isNotEmpty).join(' > ');
-
-  Map<String, Object?> toJson() => {
-    'ref': ref,
-    'view': ?view,
-    'kind': kind,
-    if (label.isNotEmpty) 'label': label,
-    if (extra.isNotEmpty) 'detail': extra.join(' | '),
-    if (row.isNotEmpty) 'row': row.join(' | '),
-    if (section.isNotEmpty) 'section': section.join(' > '),
-    if (value != null && value!.isNotEmpty) 'value': value,
-    ...state,
-    'total': ?total,
-    if (text.isNotEmpty) 'text': text,
-    'actions': actions,
-  };
 }
 
 const _interesting = [

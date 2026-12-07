@@ -22,9 +22,11 @@ abstract final class SemanticsAgent {
     if (kReleaseMode || _bridge != null) return;
     WidgetsFlutterBinding.ensureInitialized();
     final bridge = _bridge = SemanticsBridge(allow: allow)..start();
+    // spec: P14.1 snapshot and query are lines of text, passed as they are;
+    // act and errors are JSON.
     developer.ServiceExtensionResponse reply(Object? out) =>
         developer.ServiceExtensionResponse.result(
-          jsonEncode({'text': jsonEncode(out)}),
+          jsonEncode({'text': out is String ? out : jsonEncode(out)}),
         );
     developer.registerExtension(
       'ext.semantics_agent.snapshot',
@@ -40,7 +42,7 @@ abstract final class SemanticsAgent {
         return reply(switch (params['tool']) {
           'act' => await bridge.act(input),
           'query' => await bridge.query(input),
-          'snapshot' => {'components': await bridge.snapshot()},
+          'snapshot' => await bridge.snapshot(),
           final t => {'error': 'No tool "$t". Tools: act, query, snapshot.'},
         });
       } catch (e) {

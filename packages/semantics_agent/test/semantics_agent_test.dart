@@ -21,9 +21,8 @@ void main() {
       t,
     ) async {
       final (b, m) = await open(t);
-      final field = (await b.snapshot()).firstWhere(
-        (c) => c['label'] == 'Title',
-      );
+      final field = rows(await b.snapshot())
+          .firstWhere((c) => c['label'] == 'Title');
       expect(field['kind'], 'textField');
       expect(field['value'], 'Apollo');
       final out = await b.act({
@@ -34,7 +33,9 @@ void main() {
       });
       expect(out['ok'], true, reason: '$out');
       expect(m.name, 'Atlas');
-      expect(out['values'], contains('General > Title: Atlas'));
+      // spec: P14.3 a successful act has no values; its steps say what moved.
+      expect(out.containsKey('values'), false);
+      expect((out['steps'] as List).first, containsPair('changed', 'Atlas'));
     });
 
     bridgeTest('dropdown: setValue picks the option of a closed menu', (
@@ -52,18 +53,18 @@ void main() {
 
     bridgeTest('tabs: one panel at a time, named by its tab', (t) async {
       final (b, _) = await open(t);
-      var snap = await b.snapshot();
+      var snap = rows(await b.snapshot());
       expect(snap.where((c) => c['kind'] == 'tab').map((c) => c['selected']), [
         true,
         false,
         false,
       ]);
-      expect((await b.query({'text': 'Person 0'}))['components'], isEmpty);
+      expect(await b.query({'text': 'Person 0'}), isEmpty);
       await b.act({
         'steps': [step('People', 'press')],
       });
-      snap = await b.snapshot();
-      expect((await b.query({'text': 'Person 0'}))['components'], isNotEmpty);
+      snap = rows(await b.snapshot());
+      expect(await b.query({'text': 'Person 0'}), isNotEmpty);
       expect(snap.any((c) => c['label'] == 'Title'), false);
     });
 
@@ -72,7 +73,7 @@ void main() {
       await b.act({
         'steps': [step('Alerts', 'press')],
       });
-      final dup = (await b.snapshot())
+      final dup = rows(await b.snapshot())
           .where((c) => c['label'] == 'Daily summary')
           .toList();
       expect(dup.map((c) => c['section']), [
@@ -108,11 +109,10 @@ void main() {
         await b.act({
           'steps': [step('People', 'press')],
         });
-        final list = (await b.snapshot()).firstWhere(
-          (c) => c['kind'] == 'list',
-        );
+        final list = rows(await b.snapshot())
+            .firstWhere((c) => c['kind'] == 'list');
         expect(list['total'], 100);
-        expect((await b.query({'text': 'Person 80'}))['components'], isEmpty);
+        expect(await b.query({'text': 'Person 80'}), isEmpty);
 
         final out = await b.act({
           'steps': [
@@ -129,18 +129,12 @@ void main() {
 
     bridgeTest('query: by text, kind and section', (t) async {
       final (b, _) = await open(t);
-      var q = await b.query({'text': 'plan'});
-      expect(
-        (q['components'] as List).single,
-        containsPair('kind', 'combobox'),
-      );
-      q = await b.query({'kind': 'tab'});
-      expect((q['components'] as List).length, 3);
-      q = await b.query({'within': 'General'});
-      expect(
-        (q['components'] as List).map((c) => (c as Map)['label']),
-        contains('Title'),
-      );
+      var q = rows(await b.query({'text': 'plan'}));
+      expect(q.single, containsPair('kind', 'combobox'));
+      q = rows(await b.query({'kind': 'tab'}));
+      expect(q.length, 3);
+      q = rows(await b.query({'within': 'General'}));
+      expect(q.map((c) => c['label']), contains('Title'));
     });
 
     bridgeTest('dialog: found by kind, its button pressed', (t) async {
@@ -205,17 +199,18 @@ void main() {
       final s0 = (out['steps'] as List).single as Map;
       expect(s0['changed'], hidden);
       expect(s0['diff'], contains('Secret: $hidden'));
-      expect(out['values'], contains('Secret: $hidden'));
       expect(asked.single['args'], [hidden]);
       expect('$out$asked', isNot(contains(secret)));
       // spec: P13.1 the stock field's semantics value is already masked.
-      expect('${await b.snapshot()}', isNot(contains(secret)));
+      expect(await b.snapshot(), isNot(contains(secret)));
       final bad = await b.act({
         'steps': [
           step('Secret', 'expect', [secret]),
         ],
       });
       expect(bad['ok'], false);
+      // A failed act keeps values (P14.3), with the hidden form (P5.3).
+      expect(bad['values'], contains('Secret: $hidden'));
       expect('$bad', isNot(contains(secret)));
     });
 
@@ -224,7 +219,7 @@ void main() {
       t,
     ) async {
       final (b, _) = await open(t, app: const SecretFixture());
-      final snap = await b.snapshot();
+      final snap = rows(await b.snapshot());
       Map<String, Object?> of(String l) =>
           snap.firstWhere((c) => c['label'] == l);
       expect(of('Day')['selected'], true);

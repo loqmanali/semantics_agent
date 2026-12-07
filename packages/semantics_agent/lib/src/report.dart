@@ -1,5 +1,8 @@
-// spec: P1.3, P5.3, P13.1 what an act call reports back: the per-step diff,
-// every field's value, and the components that appeared during the call.
+// spec: P1.3, P5.3, P13.1, P14 what the bridge says back: one line per
+// component, the per-step diff, every field's value, the components that
+// appeared during an act, and what is on screen when a step names nothing.
+import 'dart:convert';
+
 import 'reader.dart';
 
 // spec: P5.3 the one form an obscured field's text takes outside the app.
@@ -51,24 +54,94 @@ List<String> values(List<Entry> all) => [
     '${e.section.isEmpty ? '' : '${e.section.join(' > ')} > '}${e.label.isEmpty ? e.kind : e.label}: ${show(e)}',
 ];
 
+// The actions a kind has unless it says otherwise; other kinds (list,
+// slider) always show theirs. spec: P14.1
+const _usual = {
+  'button': 'press',
+  'link': 'press',
+  'menuitem': 'press',
+  'tab': 'press',
+  'radio': 'press',
+  'dialog': 'press',
+  'menu': 'press',
+  'textField': 'setValue, clear',
+  'combobox': 'setValue, press',
+  'switch': 'setChecked, press',
+  'checkbox': 'setChecked, press',
+  'header': '',
+  'text': '',
+};
+
+const _states = [
+  'on',
+  'checked',
+  'selected',
+  'open',
+  'focused',
+  'disabled',
+  'readOnly',
+  'obscured',
+  'scroll',
+];
+
+/// spec: P14.1, P14.2 one component as one line: ref, kind, the label, then
+/// key=value fields, then [actions] when they are not the kind's usual ones.
+/// Text from the app is JSON-quoted, so it can neither break the line nor
+/// pass for a field; what the bridge writes (states, numbers, the hidden
+/// form of an obscured value) is bare. Empty fields are left out.
+String line(Entry e) {
+  final value = e.value ?? '';
+  final actions = e.actions.join(', ');
+  return [
+    e.ref,
+    e.kind,
+    if (e.label.isNotEmpty) jsonEncode(e.label),
+    if (e.view != null) 'view=${e.view}',
+    if (e.extra.isNotEmpty) 'detail=${jsonEncode(e.extra.join(' | '))}',
+    if (value.isNotEmpty)
+      'value=${e.state['obscured'] == true ? hidden(value.length) : jsonEncode(value)}',
+    if (e.row.isNotEmpty) 'row=${jsonEncode(e.row.join(' | '))}',
+    if (e.section.isNotEmpty) 'section=${jsonEncode(e.section.join(' > '))}',
+    for (final s in _states)
+      if (e.state[s] case final v?) '$s=$v',
+    if (e.total != null) 'total=${e.total}',
+    if (e.text.isNotEmpty) 'text=${jsonEncode(e.text.join(' | '))}',
+    if (_usual[e.kind] != actions) '[$actions]',
+  ].join(' ');
+}
+
 /// spec: P13.1 the entries of [now] that were not on screen at [start], as
-/// snapshot entries: at most 50, with `more` counting the rest. Nothing when
+/// snapshot lines: at most 50, with `more` counting the rest. Nothing when
 /// nothing appeared, or when the call never read the screen ([start] null).
 Map<String, Object?> appeared(Set<int>? start, List<Entry> now) {
   if (start == null) return const {};
   final fresh = now.where((e) => !start.contains(e.id)).toList();
   if (fresh.isEmpty) return const {};
   return {
-    'appeared': [
-      for (final e in fresh.take(50))
-        {
-          ...e.toJson(),
-          // spec: P5.3 an obscured field shows as hidden, whatever the app put
-          // in its semantics value.
-          if (e.state['obscured'] == true && (e.value ?? '').isNotEmpty)
-            'value': hidden(e.value!.length),
-        },
-    ],
+    'appeared': [for (final e in fresh.take(50)) line(e)],
     if (fresh.length > 50) 'more': fresh.length - 50,
   };
+}
+
+// Words in any script: split on what is neither a letter nor a digit.
+Set<String> _wordsOf(String s) => s
+    .toLowerCase()
+    .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+    .where((w) => w.isNotEmpty)
+    .toSet();
+
+/// spec: P14.4 what is on screen, for a step that named nothing: those that
+/// share a word with [ref] (in their label or row) first, at most 20, then
+/// "and N more".
+String onScreen(String ref, List<Entry> all) {
+  final words = _wordsOf(ref);
+  bool shares(Entry e) =>
+      [e.label, ...e.row].any((s) => _wordsOf(s).any(words.contains));
+  final shown = all.where((e) => e.kind != 'list').toList();
+  final ordered = [...shown.where(shares), ...shown.where((e) => !shares(e))];
+  return [
+    for (final e in ordered.take(20))
+      e.label.isEmpty ? (e.row.isEmpty ? e.kind : e.row.first) : e.label,
+    if (ordered.length > 20) 'and ${ordered.length - 20} more',
+  ].join(', ');
 }

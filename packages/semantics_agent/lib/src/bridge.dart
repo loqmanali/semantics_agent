@@ -102,16 +102,17 @@ class SemanticsBridge {
 
   // ---- snapshot / query ----
 
-  Future<List<Map<String, Object?>>> snapshot() async {
+  /// spec: P14.1 one line per component.
+  Future<String> snapshot() async {
     await _settle();
-    return [for (final e in read()) e.toJson()];
+    return read().map(line).join('\n');
   }
 
   bool _words(String hay, String needle) =>
       RegExp(r'(^|\W)' + RegExp.escape(needle.toLowerCase()) + r'(\W|$)')
           .hasMatch(hay.toLowerCase());
 
-  Future<Map<String, Object?>> query(Map<String, Object?> input) async {
+  Future<String> query(Map<String, Object?> input) async {
     await _settle();
     var found = read();
     if (input['within'] case final String w) {
@@ -132,7 +133,9 @@ class SemanticsBridge {
               ...e.extra,
               ...e.row,
               ...e.section,
-              e.value ?? '',
+              // spec: P14.2 an obscured value is not searched: a hit would
+              // confirm a guess.
+              if (e.state['obscured'] != true) e.value ?? '',
               ...e.text,
             ].any((x) => _words(x, t)),
           )
@@ -140,11 +143,8 @@ class SemanticsBridge {
     }
     final from = (input['from'] as int?) ?? 0;
     final page = found.skip(from).take(50).toList();
-    return {
-      'components': [for (final e in page) e.toJson()],
-      if (found.length - from - page.length > 0)
-        'more': found.length - from - page.length,
-    };
+    final more = found.length - from - page.length;
+    return [...page.map(line), if (more > 0) 'more: $more'].join('\n');
   }
 
   // ---- act ----
@@ -242,7 +242,7 @@ class SemanticsBridge {
     }
     if (hit.isEmpty) {
       throw _Failure(
-        'No component "$ref" that can $action. On screen: ${[for (final e in all.where((e) => e.kind != 'list')) e.label.isEmpty ? (e.row.isEmpty ? e.kind : e.row.first) : e.label].join(', ')}.',
+        'No component "$ref" that can $action. On screen: ${onScreen(ref, all)}.',
       );
     }
     if (hit.length > 1) {
@@ -325,12 +325,8 @@ class SemanticsBridge {
         };
       }
     }
-    return {
-      'ok': true,
-      'steps': report,
-      'values': values(read()),
-      ...appeared(start, read()),
-    };
+    // spec: P14.3 no values on success: changed, diff and expect say it.
+    return {'ok': true, 'steps': report, ...appeared(start, read())};
   }
 
   Future<Object?> _run(Entry e, String action, List<Object?> args) async {

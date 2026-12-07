@@ -6,8 +6,9 @@ import 'package:semantics_agent/src/report.dart';
 
 import 'harness.dart';
 
-List<Map<String, Object?>> appearedOf(Map<String, Object?> out) =>
-    ((out['appeared'] as List?) ?? const []).cast<Map<String, Object?>>();
+List<Map<String, Object?>> appearedOf(Map<String, Object?> out) => [
+  for (final l in (out['appeared'] as List?) ?? const []) parse('$l'),
+];
 
 void main() {
   for (final platform in [
@@ -83,7 +84,7 @@ void main() {
     secret.state['obscured'] = true;
     final out = appeared(const {}, [secret]);
     expect(
-      (out['appeared'] as List).single['value'],
+      parse((out['appeared'] as List).single as String)['value'],
       '(hidden, 10 characters)',
     );
     expect('$out', isNot(contains('raw-secret')));

@@ -174,12 +174,11 @@ void main() {
     final server = await connectClient(apps: [app]);
     final r = await server.callTool(CallToolRequest(name: 'snapshot'));
     expect(r.isError, isNot(true), reason: textOf(r));
-    final [hello, json] = textOf(r).split('\n');
-    expect(hello, 'Connected to $app.');
-    expect(jsonDecode(json), {'components': []});
+    // spec: P14.1 the app's lines reach the agent as they are.
+    expect(textOf(r), 'Connected to $app.\nn1 header "Top"\nn2 button "Save"');
 
     final again = await server.callTool(CallToolRequest(name: 'snapshot'));
-    expect(textOf(again), '{"components":[]}'); // no line once connected
+    expect(textOf(again), 'n1 header "Top"\nn2 button "Save"'); // no line now
 
     final apps = <FoundApp>[];
     final other = await connectClient(apps: apps);

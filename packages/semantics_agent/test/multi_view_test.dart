@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:semantics_agent/src/bridge.dart';
 
+import 'harness.dart';
+
 // Like the framework's own multi-view tests: a second view that the engine
 // never sees.
 class _SecondView extends TestFlutterView {
@@ -55,7 +57,7 @@ void main() {
     final b = SemanticsBridge(settle: () => t.pumpAndSettle())..start();
     try {
       await t.pumpAndSettle();
-      final snap = await b.snapshot();
+      final snap = rows(await b.snapshot());
       expect(snap.map((c) => c['label']), ['Left', 'Right']);
       expect(snap.map((c) => c['view']).toSet().length, 2);
       final out = await b.act({

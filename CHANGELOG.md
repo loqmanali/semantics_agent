@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Skill renamed (plugin 0.1.5).
+
+- The plugin's skill is now `drive-flutter-app` (folder `skills/drive-flutter-app/`), so Claude Code lists it as `semantics-agent:drive-flutter-app` instead of `semantics-agent:semantics-agent`. Plugin version 0.1.5; package versions unchanged.
+
 Benchmark on the published package (spec P12).
 
 - New `package` arm in `benchmark/`: the published `semantics_agent` 0.1.4 and `semantics_agent_mcp` 0.1.4, same task and prompt. Median of 3 on 2026-12-04, same day as a tapir rerun: 119.8k tokens against 477.5k (4.0x fewer), $0.049 against $0.130 (2.7x cheaper), 11 calls against 32, all correct. The 2026-12-01 prototype numbers stay in `benchmark/RESULTS.md`, marked with their date. No package code change.

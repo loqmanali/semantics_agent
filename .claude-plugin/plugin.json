@@ -1,7 +1,7 @@
 {
   "name": "semantics-agent",
   "displayName": "Semantics Agent",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "MIT",
   "description": "Drive a running Flutter app (debug or profile) from its semantics tree: snapshot, batched steps, query.",
   "author": { "name": "loqmanali", "url": "https://github.com/loqmanali" },

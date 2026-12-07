@@ -1,5 +1,5 @@
 ---
-name: semantics-agent
+name: drive-flutter-app
 description: Use when you need to check or drive a running Flutter app (debug or profile build) through its semantics tree: fill fields, flip switches, press buttons, read what is on screen. Needs the semantics_agent package installed in the app.
 ---
 

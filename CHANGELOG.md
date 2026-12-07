@@ -40,7 +40,7 @@ Plugin 0.1.6.
 
 Benchmark of the 0.1.5 code (spec P18).
 
-- The `package` arm on this repository's 0.1.5 code, run from source (commit 2f4bb35), median of 3 on 2026-12-07: 5 calls, 78.1k tokens and $0.035, 3/3 correct, against 11 calls, 119.8k tokens and $0.049 for the published 0.1.4 on 2026-12-04 (n=3 each, different days; Sonnet through Claude Code). The 0.1.4 row stays in `benchmark/RESULTS.md`, marked with its date.
+- The `package` arm on this repository's 0.1.5 code, run from source (commit 2f4bb35), median of 3 on 2026-12-07: 5 calls, 78.1k tokens and $0.035, 3/3 correct, against 11 calls, 119.8k tokens and $0.049 for the published 0.1.4 on 2026-12-04 (n=3 each, different days; Sonnet through Claude Code). Against tapir 1.1.0 rerun the same day (2026-12-07): 78.1k tokens against 486.0k (6.2x fewer), $0.035 against $0.153 (4.3x cheaper), 5 calls against 32, all correct. The 0.1.4 and 2026-12-04 tapir rows stay in `benchmark/RESULTS.md`, marked with their date.
 
 Earlier, unreleased until now:
 

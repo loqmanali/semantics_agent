@@ -20,7 +20,7 @@ Per run: tool calls, characters the tool returned, seconds, tokens, cost, and wh
 | `semantics` | The prototype the package was ported from: generic layer derived from the semantics tree, batched `act`, no declarations | `bench_app/lib/semantics_bridge/` |
 | `package` | [`semantics_agent`](https://pub.dev/packages/semantics_agent) (`SemanticsAgent.install()`) driven through [`semantics_agent_mcp`](https://pub.dev/packages/semantics_agent_mcp): the published 0.1.4 on 2026-12-04; the 0.1.5 code from source on 2026-12-07 (`SEMANTICS_AGENT_MCP_CMD` and a `pubspec_overrides.yaml`, below) | pub.dev or this repository; `bench/mcp.mjs` |
 
-The `semantics` arm is the **prototype this package was ported from**, measured on 2026-12-01. The `package` arm is the package itself: the app calls `SemanticsAgent.install()`, and `tool.mjs` starts the `semantics_agent_mcp` server over MCP stdio (the published 0.1.4 on 2026-12-04, `dart pub global activate semantics_agent_mcp 0.1.4`; the 0.1.5 code from source on 2026-12-07), connects it to the app's address and calls the tool the model asked for. The model sees that server's own `tools/list` and reads the package's own text. Results are medians of 3 runs per arm, on one screen, with one model; `package` and `tapir` were run the same day (2026-12-04).
+The `semantics` arm is the **prototype this package was ported from**, measured on 2026-12-01. The `package` arm is the package itself: the app calls `SemanticsAgent.install()`, and `tool.mjs` starts the `semantics_agent_mcp` server over MCP stdio (the published 0.1.4 on 2026-12-04, `dart pub global activate semantics_agent_mcp 0.1.4`; the 0.1.5 code from source on 2026-12-07), connects it to the app's address and calls the tool the model asked for. The model sees that server's own `tools/list` and reads the package's own text. Results are medians of 3 runs per arm, on one screen, with one model; `package` and `tapir` were run the same day, on 2026-12-04 and again on 2026-12-07.
 
 ## Third-party tools
 
@@ -55,7 +55,7 @@ MAX_CLAUDE_RUNS=15 node run.mjs package 1
 node results.mjs
 ```
 
-`MAX_CLAUDE_RUNS` (default 3) caps how many `claude` invocations the harness makes in total, counted in `bench/runs/claude-runs.txt`. The first study's 15 runs (three per arm, plus pilots) cost about $1.93 in total; the six 2026-12-04 runs (package and tapir, three each) cost $0.61. Raw logs, prompts and prebuilt apps are not in the repository; reruns write them under `bench/runs/` and `bench/apps/`, which are git-ignored.
+`MAX_CLAUDE_RUNS` (default 3) caps how many `claude` invocations the harness makes in total, counted in `bench/runs/claude-runs.txt`. The first study's 15 runs (three per arm, plus pilots) cost about $1.93 in total; the six 2026-12-04 runs (package and tapir, three each) cost $0.61, and the six 2026-12-07 runs $0.60. Raw logs, prompts and prebuilt apps are not in the repository; reruns write them under `bench/runs/` and `bench/apps/`, which are git-ignored.
 
 `bench/hand.mjs <arm>` starts one arm's app for trying `tool.mjs` by hand. `bench/make-semantics-tools.mjs` shows how `semantics-tools.json` was derived from `bridge-tools.json`.
 

@@ -7,11 +7,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/readme/ledger-dark.svg">
-    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k (2026-12-01), tapir 477.5k, semantics_agent 119.8k (published package 0.1.4, same day as tapir), and last, an upper bound that is not a tool (hand-written code per screen) 73.0k (2026-12-01). semantics_agent used 4.0 times fewer tokens and cost 2.7 times less than tapir, in 11 calls against 32." width="560">
+    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k (2026-12-01), tapir 486.0k, semantics_agent 78.1k (package 0.1.5, same day as tapir, 2026-12-07), and last, an upper bound that is not a tool (hand-written code per screen) 73.0k (2026-12-01). semantics_agent used 6.2 times fewer tokens and cost 4.3 times less than tapir, in 5 calls against 32." width="560">
   </picture>
 </p>
 
-Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent 0.1.4 and tapir rows were measured on 2026-12-04 with the published packages (`semantics_agent` and `semantics_agent_mcp` 0.1.4), the semantics_agent 0.1.5 row (table only) on 2026-12-07 with its code run from source; the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
+Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent and tapir bars were measured the same day, 2026-12-07: semantics_agent 0.1.5 with its code run from source (the code of the 0.1.5 release), tapir 1.1.0 from pub.dev. The table also keeps the 2026-12-04 pair (the published 0.1.4 and tapir); the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
 
 <details>
 <summary>The full table</summary>
@@ -19,6 +19,7 @@ Median of 3 runs on one settings screen, with one model (Sonnet through Claude C
 | Driver | Calls | Text read | Seconds | Tokens | Cost | Correct |
 |---|---|---|---|---|---|---|
 | marionette 0.7.0 (widget tree, taps, screenshots), 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
+| tapir 1.1.0 (semantics tree, taps), 2026-12-07 | 32 | 15.2k | 81 | 486.0k | $0.153 | 3/3 |
 | tapir 1.1.0 (semantics tree, taps), 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
 | **semantics_agent 0.1.5 (no declarations), its code run from source, 2026-12-07** | 5 | 3.6k | 32 | 78.1k | $0.035 | 3/3 |
 | **semantics_agent 0.1.4, published package (no declarations), 2026-12-04** | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |

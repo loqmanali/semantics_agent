@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="104" viewBox="0 0 560 104" role="img" aria-labelledby="t d"><title id="t">semantics_agent</title><desc id="d">semantics_agent logo</desc><g transform="translate(8 8) scale(0.9166666666666666)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M4 26V14Q4 4 14 4H26M70 4H82Q92 4 92 14V26M92 70V82Q92 92 82 92H70M26 92H14Q4 92 4 82V70" stroke="#bc4c00" stroke-width="8"/>
+<path d="M30 34V66H44M30 50H44" stroke="#1f2328" stroke-width="6"/>
+<path d="M24 28H56M52 50H68" stroke="#1f2328" stroke-width="10"/><path d="M52 66H68" stroke="#bc4c00" stroke-width="10"/></g><text x="120" y="69" font-family='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' font-size="48" font-weight="700" fill="#1f2328" text-anchor="start" >semantics_agent</text></svg>

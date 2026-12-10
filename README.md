@@ -1,46 +1,22 @@
-# semantics_agent
+<h1 align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/lockup-dark.svg"><img src=".github/readme/lockup-light.svg" alt="semantics_agent" width="440"></picture>
+</h1>
 
-**Let an AI agent drive a running Flutter app through its accessibility tree.** One line in the app, no other change.
-
-<p><img src=".github/readme/badge-license.svg" alt="license: MIT" height="20"> <img src=".github/readme/badge-mode.svg" alt="runs in: debug and profile builds" height="20"> <img src=".github/readme/badge-mcp.svg" alt="MCP: stdio server" height="20"> [![CI](https://github.com/loqmanali/semantics_agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/loqmanali/semantics_agent/actions/workflows/ci.yml)</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/ledger-dark.svg">
-    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k (2026-12-01), tapir 486.0k, semantics_agent 78.1k (package 0.1.5, same day as tapir, 2026-12-07), and last, an upper bound that is not a tool (hand-written code per screen) 73.0k (2026-12-01). semantics_agent used 6.2 times fewer tokens and cost 4.3 times less than tapir, in 5 calls against 32." width="560">
-  </picture>
-</p>
-
-Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent and tapir bars were measured the same day, 2026-12-07: semantics_agent 0.1.5 with its code run from source (the code of the 0.1.5 release), tapir 1.1.0 from pub.dev. The table also keeps the 2026-12-04 pair (the published 0.1.4 and tapir); the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
-
-<details>
-<summary>The full table</summary>
-
-| Driver | Calls | Text read | Seconds | Tokens | Cost | Correct |
-|---|---|---|---|---|---|---|
-| marionette 0.7.0 (widget tree, taps, screenshots), 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
-| tapir 1.1.0 (semantics tree, taps), 2026-12-07 | 32 | 15.2k | 81 | 486.0k | $0.153 | 3/3 |
-| tapir 1.1.0 (semantics tree, taps), 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
-| **semantics_agent 0.1.5 (no declarations), its code run from source, 2026-12-07** | 5 | 3.6k | 32 | 78.1k | $0.035 | 3/3 |
-| **semantics_agent 0.1.4, published package (no declarations), 2026-12-04** | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
-| *upper bound: our study prototype, declarations hand-written per screen, 2026-12-01* | *4* | *1.5k* | *20* | *73.0k* | *$0.034* | *3/3* |
-
-The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 5 calls against 4 with 0.1.5. semantics_agent needs no declarations, and the declaring prototype was never shipped.
-
-Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
-
-</details>
-
-## How it works
+<p align="center"><strong>Let an AI agent drive a running Flutter app through its accessibility tree.</strong><br> One line in the app, no other change.</p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/tree-dark.svg">
-    <img src=".github/readme/tree-light.svg" alt="An illustrative sign-in screen next to the list the agent reads from it: n1 textfield Email, n2 textfield Password (hidden, 11 characters), n3 switch Auto renew on, n4 button Save." width="560">
-  </picture>
+<a href="https://pub.dev/packages/semantics_agent"><img src="https://img.shields.io/pub/v/semantics_agent" alt="pub version"></a>
+<a href="https://pub.dev/packages/semantics_agent/score"><img src="https://img.shields.io/pub/points/semantics_agent" alt="pub points"></a>
+<a href="https://github.com/loqmanali/semantics_agent/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/loqmanali/semantics_agent/ci.yml?branch=main&label=CI" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/loqmanali/semantics_agent?label=" alt="license: MIT"></a>
 </p>
 
-A Flutter app already describes itself to screen readers: a semantics tree of fields, switches and buttons, with labels and states. semantics_agent reads that tree and gives the agent a short list of what is on screen. The agent then sends one batched `act` call with every step it can plan (set a field, flip a switch, press a button, pick a menu item, scroll to find a row) and gets back what changed, including what appeared, like a dialog or a new screen. The first call finds the running app by asking the Dart Tooling Daemon, so you rarely need `connect` or an address.
+<p align="center">
+<a href="#install">Install</a> ·
+<a href="#how-it-works">How it works</a> ·
+<a href="#benchmark">Benchmark</a> ·
+<a href="#safety">Safety</a>
+</p>
 
 ## Install
 
@@ -74,6 +50,46 @@ claude mcp add semantics-agent -- semantics_agent_mcp
 ```
 
 Add `-s user` to register it for every project. `semantics_agent_mcp` (in `~/.pub-cache/bin`) must be on the `PATH` that Claude Code starts with. For the plugin, `dart` must be on it instead, or set `FLUTTER_ROOT`, or have `flutter` on the `PATH`. The plugin's launcher runs `dart pub get` on first start.
+
+## Benchmark
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/ledger-dark.svg">
+    <img src=".github/readme/ledger-light.svg" alt="Tokens to finish one settings screen, median of 3 runs: marionette 779.0k (2026-12-01), tapir 486.0k, semantics_agent 78.1k (package 0.1.5, same day as tapir, 2026-12-07), and last, an upper bound that is not a tool (hand-written code per screen) 73.0k (2026-12-01). semantics_agent used 6.2 times fewer tokens and cost 4.3 times less than tapir, in 5 calls against 32." width="560">
+  </picture>
+</p>
+
+Median of 3 runs on one settings screen, with one model (Sonnet through Claude Code), in a macOS debug build. The semantics_agent and tapir bars were measured the same day, 2026-12-07: semantics_agent 0.1.5 with its code run from source (the code of the 0.1.5 release), tapir 1.1.0 from pub.dev. The table also keeps the 2026-12-04 pair (the published 0.1.4 and tapir); the marionette and upper-bound rows are from 2026-12-01. The last row is not a competitor: it is our own earlier study prototype, an upper bound that needs declarations written by hand for every screen (see the table below). [Method, caveats and how to rerun it](benchmark/README.md).
+
+<details>
+<summary>The full table</summary>
+
+| Driver | Calls | Text read | Seconds | Tokens | Cost | Correct |
+|---|---|---|---|---|---|---|
+| marionette 0.7.0 (widget tree, taps, screenshots), 2026-12-01 | 31 | 26.1k | 65 | 779.0k | $0.206 | 2/3 |
+| tapir 1.1.0 (semantics tree, taps), 2026-12-07 | 32 | 15.2k | 81 | 486.0k | $0.153 | 3/3 |
+| tapir 1.1.0 (semantics tree, taps), 2026-12-04 | 32 | 12.6k | 81 | 477.5k | $0.130 | 3/3 |
+| **semantics_agent 0.1.5 (no declarations), its code run from source, 2026-12-07** | 5 | 3.6k | 32 | 78.1k | $0.035 | 3/3 |
+| **semantics_agent 0.1.4, published package (no declarations), 2026-12-04** | 11 | 5.5k | 41 | 119.8k | $0.049 | 3/3 |
+| *upper bound: our study prototype, declarations hand-written per screen, 2026-12-01* | *4* | *1.5k* | *20* | *73.0k* | *$0.034* | *3/3* |
+
+The last row is not a tool you can use. It is the earlier study prototype in which a developer writes declarations of the state and actions for each screen. It is here to show how close a zero-code approach gets: 5 calls against 4 with 0.1.5. semantics_agent needs no declarations, and the declaring prototype was never shipped.
+
+Results and every caveat: [benchmark/RESULTS.md](benchmark/RESULTS.md).
+
+</details>
+
+## How it works
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/tree-dark.svg">
+    <img src=".github/readme/tree-light.svg" alt="An illustrative sign-in screen next to the list the agent reads from it: n1 textField Email value ana@acme.test, n2 textField Password value (hidden, 11 characters) obscured=true, n3 switch Auto renew on=true, n4 button Save. The section= fields are left out." width="560">
+  </picture>
+</p>
+
+A Flutter app already describes itself to screen readers: a semantics tree of fields, switches and buttons, with labels and states. semantics_agent reads that tree and gives the agent a short list of what is on screen. The agent then sends one batched `act` call with every step it can plan (set a field, flip a switch, press a button, pick a menu item, scroll to find a row) and gets back what changed, including what appeared, like a dialog or a new screen. The first call finds the running app by asking the Dart Tooling Daemon, so you rarely need `connect` or an address.
 
 ## Use
 
